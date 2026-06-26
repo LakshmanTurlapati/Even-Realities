@@ -71,33 +71,33 @@ Deferred to future release. Tracked but not in current roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SKY-01 | TBD | Pending |
-| SKY-02 | TBD | Pending |
-| SKY-03 | TBD | Pending |
-| SKY-04 | TBD | Pending |
-| SKY-05 | TBD | Pending |
-| SKY-06 | TBD | Pending |
-| SKY-07 | TBD | Pending |
-| SENS-01 | TBD | Pending |
-| SENS-02 | TBD | Pending |
-| SENS-03 | TBD | Pending |
-| SENS-04 | TBD | Pending |
-| SENS-05 | TBD | Pending |
-| SENS-06 | TBD | Pending |
-| INTR-01 | TBD | Pending |
-| INTR-02 | TBD | Pending |
-| INTR-03 | TBD | Pending |
-| INFO-01 | TBD | Pending |
-| INFO-02 | TBD | Pending |
-| INFO-03 | TBD | Pending |
-| INFO-04 | TBD | Pending |
-| INFO-05 | TBD | Pending |
+| SKY-01 | Phase 4: Live Star Field Tracking | Pending |
+| SKY-02 | Phase 1: Canvas Pipeline and Hardware Validation | Pending |
+| SKY-03 | Phase 6: Planets, Sun, and Moon | Pending |
+| SKY-04 | Phase 6: Planets, Sun, and Moon | Pending |
+| SKY-05 | Phase 7: Constellations and Star Labels | Pending |
+| SKY-06 | Phase 7: Constellations and Star Labels | Pending |
+| SKY-07 | Phase 7: Constellations and Star Labels | Pending |
+| SENS-01 | Phase 2: IMU Head Pitch | Pending |
+| SENS-02 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
+| SENS-03 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
+| SENS-04 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
+| SENS-05 | Phase 4: Live Star Field Tracking | Pending |
+| SENS-06 | Phase 5: Compass Calibration Wizard | Pending |
+| INTR-01 | Phase 8: Interaction Modes | Pending |
+| INTR-02 | Phase 8: Interaction Modes | Pending |
+| INTR-03 | Phase 8: Interaction Modes | Pending |
+| INFO-01 | Phase 9: Moon Phase and Auto-Highlight | Pending |
+| INFO-02 | Phase 10: Object Finder and Tonight's Highlights | Pending |
+| INFO-03 | Phase 10: Object Finder and Tonight's Highlights | Pending |
+| INFO-04 | Phase 10: Object Finder and Tonight's Highlights | Pending |
+| INFO-05 | Phase 9: Moon Phase and Auto-Highlight | Pending |
 
 **Coverage:**
 - v1 requirements: 21 total
-- Mapped to phases: 0
-- Unmapped: 21 ⚠️
+- Mapped to phases: 21
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-06-26*
-*Last updated: 2026-06-26 after initial definition*
+*Last updated: 2026-06-26 after roadmap phase mapping*
