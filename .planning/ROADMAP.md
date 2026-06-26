@@ -12,7 +12,7 @@ Stargazer delivers a real-time celestial overlay for Even Realities G2 smart gla
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Canvas Pipeline and Hardware Validation** - Scaffold the Even Hub app, render magnitude-proportional star dots on G2 via canvas-to-PNG tiling, and validate hardware constraints
+- [x] **Phase 1: Canvas Pipeline and Hardware Validation** - Scaffold the Even Hub app, render magnitude-proportional star dots on G2 via canvas-to-PNG tiling, and validate hardware constraints
 - [ ] **Phase 2: IMU Head Pitch** - Integrate G2 accelerometer to track head pitch so the star field viewport moves vertically when the user looks up or down
 - [ ] **Phase 3: Compass, GPS, and Sensor Fusion** - Add phone compass heading and GPS positioning to produce a fused look direction that matches the real sky
 - [ ] **Phase 4: Live Star Field Tracking** - Deliver real-time star field rendering that updates smoothly as the user moves their head, with deadband filtering to prevent jitter
@@ -39,10 +39,10 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans:** 2 plans
 Plans:
 **Wave 1**
-- [ ] 01-01-PLAN.md -- Scaffold project with dependencies, types, star catalog, and test infrastructure
+- [x] 01-01-PLAN.md -- Scaffold project with dependencies, types, star catalog, and test infrastructure
 
-**Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01-02-PLAN.md -- Implement full canvas-to-G2 pipeline with hardware probes and visual verification
+**Wave 2**
+- [x] 01-02-PLAN.md -- Implement full canvas-to-G2 pipeline with hardware probes and visual verification
 **UI hint**: yes
 
 ### Phase 2: IMU Head Pitch
@@ -162,7 +162,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Canvas Pipeline and Hardware Validation | 0/2 | Planned | - |
+| 1. Canvas Pipeline and Hardware Validation | 2/2 | Complete | 2026-06-26 |
 | 2. IMU Head Pitch | 0/0 | Not started | - |
 | 3. Compass, GPS, and Sensor Fusion | 0/0 | Not started | - |
 | 4. Live Star Field Tracking | 0/0 | Not started | - |
