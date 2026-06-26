@@ -1,0 +1,143 @@
+/**
+ * Canvas 2D star field rendering, tile splitting, and PNG export.
+ *
+ * Renders magnitude-proportional green dots on a 576x288 canvas,
+ * computes 2x2 tile regions, splits the canvas into tile sub-canvases,
+ * and converts tiles to PNG byte arrays for pushing to the G2 display.
+ */
+
+import type { RenderedStar, TileConfig } from './types'
+
+/** A computed tile region with source coordinates and container ID. */
+export interface TileRegion {
+  col: number
+  row: number
+  sx: number
+  sy: number
+  sw: number
+  sh: number
+  containerID: number
+}
+
+/**
+ * Render a star field on the canvas.
+ *
+ * Fills the canvas with black (#000000) and draws green (#00ff00) filled
+ * circles for each star, sized by the pre-computed radius (from starRadius).
+ *
+ * @param ctx - 2D rendering context for the target canvas
+ * @param stars - Array of projected stars with pixel positions and radii
+ * @param width - Canvas width in pixels (576)
+ * @param height - Canvas height in pixels (288)
+ */
+export function renderStarField(
+  ctx: CanvasRenderingContext2D,
+  stars: RenderedStar[],
+  width: number,
+  height: number,
+): void {
+  // Black background
+  ctx.fillStyle = '#000000'
+  ctx.fillRect(0, 0, width, height)
+
+  // Green star dots
+  ctx.fillStyle = '#00ff00'
+  for (const star of stars) {
+    ctx.beginPath()
+    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+/**
+ * Compute tile source regions for splitting a canvas into a grid.
+ *
+ * Pure function -- no DOM or Canvas dependencies. Returns tile regions
+ * in row-major order with source coordinates and container IDs.
+ *
+ * @param sourceWidth - Full canvas width (576)
+ * @param sourceHeight - Full canvas height (288)
+ * @param config - Tile grid configuration (dimensions, grid size, ID offset)
+ */
+export function computeTileRegions(
+  sourceWidth: number,
+  sourceHeight: number,
+  config: TileConfig,
+): TileRegion[] {
+  // sourceWidth and sourceHeight are used for validation context;
+  // tile dimensions come from config
+  void sourceWidth
+  void sourceHeight
+
+  const regions: TileRegion[] = []
+  for (let row = 0; row < config.rows; row++) {
+    for (let col = 0; col < config.cols; col++) {
+      regions.push({
+        col,
+        row,
+        sx: col * config.width,
+        sy: row * config.height,
+        sw: config.width,
+        sh: config.height,
+        containerID: config.containerIdStart + row * config.cols + col,
+      })
+    }
+  }
+  return regions
+}
+
+/**
+ * Split a full canvas into tile sub-canvases.
+ *
+ * Uses computeTileRegions to determine source rectangles, then copies
+ * each region to a new canvas element. Returns tiles in row-major order:
+ * tile[0] = top-left, tile[1] = top-right, tile[2] = bottom-left, tile[3] = bottom-right.
+ *
+ * @param sourceCanvas - The full 576x288 star field canvas
+ * @param config - Tile grid configuration
+ */
+export function splitToTiles(
+  sourceCanvas: HTMLCanvasElement,
+  config: TileConfig,
+): HTMLCanvasElement[] {
+  const regions = computeTileRegions(
+    sourceCanvas.width,
+    sourceCanvas.height,
+    config,
+  )
+
+  return regions.map((region) => {
+    const tileCanvas = document.createElement('canvas')
+    tileCanvas.width = config.width
+    tileCanvas.height = config.height
+    const ctx = tileCanvas.getContext('2d')!
+    ctx.drawImage(
+      sourceCanvas,
+      region.sx, region.sy, region.sw, region.sh,
+      0, 0, config.width, config.height,
+    )
+    return tileCanvas
+  })
+}
+
+/**
+ * Convert a tile canvas to PNG bytes as a Uint8Array.
+ *
+ * Uses canvas.toDataURL("image/png") per the locked CONTEXT.md decision,
+ * then decodes the base64 data URL to a Uint8Array.
+ *
+ * Returns via Promise.resolve() so callers can use async/await uniformly.
+ *
+ * @param tileCanvas - A single tile canvas (288x144)
+ */
+export function tileToBytes(tileCanvas: HTMLCanvasElement): Promise<Uint8Array> {
+  const dataUrl = tileCanvas.toDataURL('image/png')
+  // Strip the data URL prefix: "data:image/png;base64,"
+  const base64 = dataUrl.split(',')[1]
+  const binaryString = atob(base64)
+  const bytes = new Uint8Array(binaryString.length)
+  for (let i = 0; i < binaryString.length; i++) {
+    bytes[i] = binaryString.charCodeAt(i)
+  }
+  return Promise.resolve(bytes)
+}
