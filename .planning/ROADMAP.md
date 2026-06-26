@@ -38,7 +38,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   5. Canvas-to-PNG pipeline runs without blocking the main thread (toBlob or equivalent)
 **Plans:** 2 plans
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md -- Scaffold project with dependencies, types, star catalog, and test infrastructure
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-02-PLAN.md -- Implement full canvas-to-G2 pipeline with hardware probes and visual verification
 **UI hint**: yes
 
