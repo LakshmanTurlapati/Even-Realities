@@ -36,7 +36,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. G2 magnetometer accessibility is tested and result documented (available or not via SDK)
   4. GPS fallback with hardcoded lat/lon works for sideloaded development
   5. Canvas-to-PNG pipeline runs without blocking the main thread (toBlob or equivalent)
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 01-01-PLAN.md -- Scaffold project with dependencies, types, star catalog, and test infrastructure
+- [ ] 01-02-PLAN.md -- Implement full canvas-to-G2 pipeline with hardware probes and visual verification
 **UI hint**: yes
 
 ### Phase 2: IMU Head Pitch
@@ -156,7 +159,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Canvas Pipeline and Hardware Validation | 0/0 | Not started | - |
+| 1. Canvas Pipeline and Hardware Validation | 0/2 | Planned | - |
 | 2. IMU Head Pitch | 0/0 | Not started | - |
 | 3. Compass, GPS, and Sensor Fusion | 0/0 | Not started | - |
 | 4. Live Star Field Tracking | 0/0 | Not started | - |
