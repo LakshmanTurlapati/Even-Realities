@@ -69,6 +69,7 @@ Each task was committed atomically:
 
 1. **Task 1: Add HUD and cardinal marker canvas renderers** - `01f09f8` (feat)
 2. **Task 2: Wire tap, scroll, layer gating, HUD, and cardinal markers into main loop** - `1be7b4b` (feat)
+3. **Code review cleanup: Update interaction pipeline completion log** - `9640bb7` (fix)
 
 ## Files Created/Modified
 - `src/renderer.ts` - Added non-clearing `renderHud` and `renderCardinalMarkers` canvas helpers
@@ -89,7 +90,7 @@ None - plan executed exactly as written.
 **Impact on plan:** No scope change.
 
 ## Issues Encountered
-None
+Code review found a stale Phase 7 completion log message in `main.ts`; it was corrected to report Phase 8 interaction mode readiness.
 
 ## User Setup Required
 None - no external service configuration required.
