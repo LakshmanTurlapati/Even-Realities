@@ -57,7 +57,7 @@ Plans:
 **Plans:** 1 plan
 Plans:
 **Wave 1**
-- [ ] 02-01-PLAN.md -- IMU streaming, pitch computation with filtering, and viewport-driven re-rendering
+- [x] 02-01-PLAN.md -- IMU streaming, pitch computation with filtering, and viewport-driven re-rendering
 
 ### Phase 3: Compass, GPS, and Sensor Fusion
 **Goal**: User sees a star field positioned to match the actual sky at their real-world location and facing direction
@@ -166,7 +166,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Canvas Pipeline and Hardware Validation | 2/2 | Complete | 2026-06-26 |
-| 2. IMU Head Pitch | 0/1 | Not started | - |
+| 2. IMU Head Pitch | 1/1 | Complete | 2026-06-27 |
 | 3. Compass, GPS, and Sensor Fusion | 0/0 | Not started | - |
 | 4. Live Star Field Tracking | 0/0 | Not started | - |
 | 5. Compass Calibration Wizard | 0/0 | Not started | - |

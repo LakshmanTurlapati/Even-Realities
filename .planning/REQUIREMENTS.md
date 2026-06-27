@@ -19,7 +19,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Sensors & Positioning
 
-- [ ] **SENS-01**: G2 IMU accelerometer provides head pitch (looking up/down) via bridge.imuControl()
+- [x] **SENS-01**: G2 IMU accelerometer provides head pitch (looking up/down) via bridge.imuControl()
 - [ ] **SENS-02**: Phone DeviceOrientationEvent provides compass heading (azimuth) for body facing direction
 - [ ] **SENS-03**: Sensor fusion combines G2 pitch + phone compass into a unified look direction
 - [ ] **SENS-04**: GPS position acquired via bridge.location() for accurate sky computation
@@ -78,7 +78,7 @@ Deferred to future release. Tracked but not in current roadmap.
 | SKY-05 | Phase 7: Constellations and Star Labels | Pending |
 | SKY-06 | Phase 7: Constellations and Star Labels | Pending |
 | SKY-07 | Phase 7: Constellations and Star Labels | Pending |
-| SENS-01 | Phase 2: IMU Head Pitch | Pending |
+| SENS-01 | Phase 2: IMU Head Pitch | Complete |
 | SENS-02 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
 | SENS-03 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
 | SENS-04 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
@@ -100,4 +100,4 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ---
 *Requirements defined: 2026-06-26*
-*Last updated: 2026-06-26 after roadmap phase mapping*
+*Last updated: 2026-06-27 after Phase 02 completion*

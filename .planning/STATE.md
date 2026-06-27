@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 1 complete, ready for Phase 2
-last_updated: "2026-06-26T23:54:27.000Z"
-last_activity: 2026-06-26 -- Phase 01 complete (2/2 plans)
+stopped_at: Phase 2 complete, ready for Phase 3
+last_updated: "2026-06-27T00:34:34.000Z"
+last_activity: 2026-06-27 -- Phase 02 complete (1/1 plans)
 progress:
   total_phases: 10
-  completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
-  percent: 10
+  completed_phases: 2
+  total_plans: 3
+  completed_plans: 3
+  percent: 20
 ---
 
 # Project State
@@ -21,35 +21,36 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-26)
 
 **Core value:** When the user looks up at the sky, they see correctly-positioned, labeled celestial objects on the glasses display that match their actual view.
-**Current focus:** Phase 2 — IMU Head Pitch
+**Current focus:** Phase 3 — Compass, GPS, and Sensor Fusion
 
 ## Current Position
 
-Phase: 2 of 10 (IMU Head Pitch)
+Phase: 3 of 10 (Compass, GPS, and Sensor Fusion)
 Plan: 0 of 0 in current phase
-Status: Phase 1 complete, transitioning to Phase 2
-Last activity: 2026-06-26 -- Phase 01 complete (2/2 plans)
+Status: Phase 2 complete, ready for Phase 3
+Last activity: 2026-06-27 -- Phase 02 complete (1/1 plans)
 
-Progress: [▓░░░░░░░░░] 10%
+Progress: [▓▓░░░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 2
-- Average duration: ~8 min
-- Total execution time: ~16 min
+- Total plans completed: 3
+- Average duration: ~7 min
+- Total execution time: ~20 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 2 | ~16 min | ~8 min |
+| 02 | 1 | ~4 min | ~4 min |
 
 **Recent Trend:**
 
-- Last 5 plans: 01-01 ✅, 01-02 ✅
-- Trend: stable
+- Last 5 plans: 01-01 ✅, 01-02 ✅, 02-01 ✅
+- Trend: accelerating
 
 *Updated after each plan completion*
 
@@ -65,6 +66,9 @@ Recent decisions affecting current work:
 - [Phase 01]: 2x2 tiling at 288x144 confirmed as the only working container strategy (single 576x288 rejected, 288x288 exceeds SDK max height)
 - [Phase 01]: toDataURL used for PNG export per locked user decision
 - [Phase 01]: Sequential tile push (not parallel) to avoid BLE contention
+- [Phase 02]: Negate y-axis in atan2 pitch formula for G2 glasses orientation (positive = looking up)
+- [Phase 02]: Cache star positions; only re-project viewport offset on IMU updates (1Hz recomputation deferred to Phase 4)
+- [Phase 02]: renderInFlight guard pattern prevents BLE backpressure from overlapping render cycles
 
 ### Pending Todos
 
@@ -78,6 +82,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-06-26
-Stopped at: Phase 1 complete, ready for Phase 2
+Last session: 2026-06-27
+Stopped at: Phase 2 complete, ready for Phase 3
 Resume file: None
