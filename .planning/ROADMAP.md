@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: IMU Head Pitch** - Integrate G2 accelerometer to track head pitch so the star field viewport moves vertically when the user looks up or down
 - [x] **Phase 3: Compass, GPS, and Sensor Fusion** - Add phone compass heading and GPS positioning to produce a fused look direction that matches the real sky
 - [x] **Phase 4: Live Star Field Tracking** - Deliver real-time star field rendering that updates smoothly as the user moves their head, with deadband filtering to prevent jitter
-- [ ] **Phase 5: Compass Calibration Wizard** - Guide the user through phone-to-glasses compass alignment so azimuth accuracy is reliable
+- [x] **Phase 5: Compass Calibration Wizard** - Guide the user through phone-to-glasses compass alignment so azimuth accuracy is reliable
 - [ ] **Phase 6: Planets, Sun, and Moon** - Compute and render solar system objects (5 planets, Sun, Moon) with correct positions and labels
 - [ ] **Phase 7: Constellations and Star Labels** - Draw constellation line patterns, label constellation names, and label bright named stars
 - [ ] **Phase 8: Interaction Modes** - Add temple tap layer toggling, scroll-based magnitude adjustment, and cardinal direction markers
@@ -178,7 +178,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 2. IMU Head Pitch | 1/1 | Complete | 2026-06-27 |
 | 3. Compass, GPS, and Sensor Fusion | 1/1 | Complete | 2026-06-27 |
 | 4. Live Star Field Tracking | 1/1 | Complete | 2026-06-27 |
-| 5. Compass Calibration Wizard | 0/1 | Not started | - |
+| 5. Compass Calibration Wizard | 1/1 | Complete | 2026-06-27 |
 | 6. Planets, Sun, and Moon | 0/0 | Not started | - |
 | 7. Constellations and Star Labels | 0/0 | Not started | - |
 | 8. Interaction Modes | 0/0 | Not started | - |
