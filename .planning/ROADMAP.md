@@ -166,7 +166,7 @@ Plans:
 **Plans:** 2 plans
 Plans:
 **Wave 1**
-- [ ] 09-01-PLAN.md -- Moon phase and highlight selection pure helpers
+- [x] 09-01-PLAN.md -- Moon phase and highlight selection pure helpers
 
 **Wave 2**
 - [ ] 09-02-PLAN.md -- Canvas moon HUD, highlight renderer, and live render-loop wiring
@@ -201,5 +201,5 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 6. Planets, Sun, and Moon | 1/1 | Complete | 2026-06-27 |
 | 7. Constellations and Star Labels | 2/2 | Complete | 2026-06-27 |
 | 8. Interaction Modes | 2/2 | Complete | 2026-06-27 |
-| 9. Moon Phase and Auto-Highlight | 0/2 | Planned | - |
+| 9. Moon Phase and Auto-Highlight | 1/2 | In Progress | - |
 | 10. Object Finder and Tonight's Highlights | 0/0 | Not started | - |
