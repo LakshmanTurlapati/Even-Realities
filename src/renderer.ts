@@ -11,6 +11,7 @@ import type {
   ConstellationSegment,
   NamedStarLabel,
 } from './constellations'
+import type { HighlightedObject } from './highlight'
 import type { RenderedStar, TileConfig } from './types'
 
 /** A solar system object projected onto the canvas for rendering. */
@@ -106,6 +107,13 @@ export function renderHud(ctx: CanvasRenderingContext2D, label: string): void {
   ctx.fillText(label, 4, 10)
 }
 
+/** Render compact moon phase text on the second HUD row without clearing. */
+export function renderMoonHud(ctx: CanvasRenderingContext2D, label: string): void {
+  ctx.font = '8px monospace'
+  ctx.fillStyle = '#00ff00'
+  ctx.fillText(label, 4, 22)
+}
+
 /** Render projected cardinal direction markers without clearing the canvas. */
 export function renderCardinalMarkers(
   ctx: CanvasRenderingContext2D,
@@ -116,6 +124,33 @@ export function renderCardinalMarkers(
 
   for (const marker of markers) {
     ctx.fillText(marker.label, marker.x, marker.y)
+  }
+}
+
+/** Render a single highlighted object ring and compact label without clearing. */
+export function renderHighlight(
+  ctx: CanvasRenderingContext2D,
+  highlighted: HighlightedObject | null,
+): void {
+  if (highlighted === null) return
+
+  ctx.strokeStyle = '#00ff00'
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.arc(highlighted.x, highlighted.y, highlighted.radius + 4, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.font = '8px monospace'
+  ctx.fillStyle = '#00ff00'
+  const labelWidth = highlighted.name.length * 5
+  const rightX = highlighted.x + highlighted.radius + 8
+  const leftX = highlighted.x - highlighted.radius - 8 - labelWidth
+  const labelY = highlighted.y + 10
+
+  if (rightX + labelWidth > 576) {
+    ctx.fillText(highlighted.name, leftX, labelY)
+  } else {
+    ctx.fillText(highlighted.name, rightX, labelY)
   }
 }
 
