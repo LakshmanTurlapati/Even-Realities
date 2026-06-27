@@ -101,7 +101,7 @@ Plans:
 **Plans:** 1 plan
 Plans:
 **Wave 1**
-- [ ] 05-01-PLAN.md -- Calibration module (TDD) and phone-screen calibration wizard wired into app flow
+- [x] 05-01-PLAN.md -- Calibration module (TDD) and phone-screen calibration wizard wired into app flow
 
 ### Phase 6: Planets, Sun, and Moon
 **Goal**: User sees the five naked-eye planets, Sun, and Moon rendered at their correct sky positions with labels
