@@ -894,7 +894,7 @@ async function startPipeline(): Promise<void> {
   }
 
   console.log(
-    `Phase 7 pipeline complete. Live tracking with constellations, star labels, compass offset: ${compassOffset} degrees.`,
+    `Phase 8 pipeline complete. Live tracking with interaction modes, cardinal markers, and compass offset: ${compassOffset} degrees.`,
   )
 }
 
