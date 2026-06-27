@@ -182,7 +182,13 @@ Plans:
   2. A guide arrow points the user toward the selected target when it is outside the current FOV
   3. Rise and set times are displayed for planets, Sun, and Moon
   4. At app launch, 2-3 notable visible objects are shown as "tonight's highlights"
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+**Wave 1**
+- [ ] 10-01-PLAN.md -- Finder target, guide arrow, rise/set, and tonight highlight helpers
+
+**Wave 2**
+- [ ] 10-02-PLAN.md -- Phone selector, guide arrow rendering, rise/set HUD, and launch highlights wiring
 **UI hint**: yes
 
 ## Progress
@@ -202,4 +208,4 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 7. Constellations and Star Labels | 2/2 | Complete | 2026-06-27 |
 | 8. Interaction Modes | 2/2 | Complete | 2026-06-27 |
 | 9. Moon Phase and Auto-Highlight | 2/2 | Complete | 2026-06-27 |
-| 10. Object Finder and Tonight's Highlights | 0/0 | Not started | - |
+| 10. Object Finder and Tonight's Highlights | 0/2 | Planned | - |
