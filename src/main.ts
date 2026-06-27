@@ -10,8 +10,9 @@
  * 6. Display push (single or tiled)
  * 7. IMU streaming for head pitch (vertical viewport)
  * 8. Compass heading for azimuth (horizontal viewport)
- * 9. Shared triggerRender() for dual-axis viewport projection
- * 10. Event handling (double-tap exit, IMU cleanup)
+ * 9. Shared triggerRender() with FOV-based viewport projection
+ * 10. 1Hz sky recomputation timer for Earth rotation tracking
+ * 11. Event handling (double-tap exit, IMU cleanup, timer cleanup)
  */
 
 import {
@@ -28,7 +29,7 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk'
 import { Observer } from 'astronomy-engine'
-import { loadCatalog, computeStarPositions, projectAllSky } from './stars'
+import { loadCatalog, computeStarPositions, projectToViewport } from './stars'
 import { renderStarField, splitToTiles, tileToBytes } from './renderer'
 import { starRadius } from './types'
 import type { RenderedStar, TileConfig } from './types'
@@ -264,7 +265,7 @@ async function startPipeline(): Promise<void> {
   // ── Step 5: Compute star positions ─────────────────────────────────────
   const catalog = loadCatalog()
   const time = new Date()
-  const visibleStars = computeStarPositions(catalog, observer, time)
+  let visibleStars = computeStarPositions(catalog, observer, time)
   console.log(
     `Computed positions for ${visibleStars.length} visible stars out of ${catalog.length} catalog entries`,
   )
@@ -283,7 +284,7 @@ async function startPipeline(): Promise<void> {
 
   const renderedStars: RenderedStar[] = []
   for (const pos of visibleStars) {
-    const projected = projectAllSky(pos.azimuth, pos.altitude, CANVAS_W, CANVAS_H)
+    const projected = projectToViewport(pos.azimuth, pos.altitude, currentHeading, currentPitch, CANVAS_W, CANVAS_H)
     if (projected) {
       renderedStars.push({
         x: projected.x,
@@ -378,10 +379,19 @@ async function startPipeline(): Promise<void> {
     )
   }
 
-  // ── Shared triggerRender: dual-axis viewport projection ────────────────
-  // Re-projects stars using both currentHeading (horizontal) and
-  // currentPitch (vertical), re-renders canvas, and pushes tiles.
-  // Called when EITHER sensor passes its deadband threshold.
+  // ── 1Hz sky recomputation timer ────────────────────────────────────────
+  // Recomputes star positions from the astronomy engine every second
+  // to account for Earth rotation and observer time change.
+  const SKY_RECOMPUTE_MS = 1000
+  const recomputeTimer = setInterval(() => {
+    visibleStars = computeStarPositions(catalog, observer, new Date())
+    triggerRender()
+  }, SKY_RECOMPUTE_MS)
+
+  // ── Shared triggerRender: FOV-based viewport projection ───────────────
+  // Re-projects stars using projectToViewport with current heading/pitch,
+  // re-renders canvas, and pushes tiles.
+  // Called when EITHER sensor passes its deadband threshold, or on 1Hz timer.
   const sensorBridge = bridge
 
   function triggerRender(): void {
@@ -394,46 +404,25 @@ async function startPipeline(): Promise<void> {
 
     void (async () => {
       try {
-        // Convert pitch to vertical viewport offset
-        // pitch=0 -> horizon centered, pitch=45 -> mid-sky centered
-        const pitchOffsetPx = (currentPitch / 90) * CANVAS_H
-
-        // Convert heading to horizontal viewport offset
-        // heading represents the center of the viewport
-        const headingOffsetPx = (currentHeading / 360) * CANVAS_W
-
+        // Project visible stars using FOV-based viewport projection
         const updatedStars: RenderedStar[] = []
         for (const pos of visibleStars) {
-          const projected = projectAllSky(
+          const projected = projectToViewport(
             pos.azimuth,
             pos.altitude,
+            currentHeading,
+            currentPitch,
             CANVAS_W,
             CANVAS_H,
           )
           if (projected) {
-            // Shift x coordinate based on heading offset with wrapping
-            let adjustedX = projected.x - headingOffsetPx + CANVAS_W / 2
-            if (adjustedX < 0) adjustedX += CANVAS_W
-            if (adjustedX > CANVAS_W) adjustedX -= CANVAS_W
-
-            // Shift y coordinate based on pitch offset
-            const adjustedY =
-              projected.y + CANVAS_H / 2 - pitchOffsetPx
-
-            if (
-              adjustedX >= 0 &&
-              adjustedX <= CANVAS_W &&
-              adjustedY >= 0 &&
-              adjustedY <= CANVAS_H
-            ) {
-              updatedStars.push({
-                x: adjustedX,
-                y: adjustedY,
-                radius: starRadius(pos.star.vmag),
-                vmag: pos.star.vmag,
-                name: pos.star.name,
-              })
-            }
+            updatedStars.push({
+              x: projected.x,
+              y: projected.y,
+              radius: starRadius(pos.star.vmag),
+              vmag: pos.star.vmag,
+              name: pos.star.name,
+            })
           }
         }
 
@@ -590,30 +579,32 @@ async function startPipeline(): Promise<void> {
       const sysType = event.sysEvent?.eventType ?? null
       const textType = event.textEvent?.eventType ?? null
 
-      // Double-tap exit -- stop IMU and shut down
+      // Double-tap exit -- stop IMU, clear recompute timer, and shut down
       if (
         sysType === OsEventTypeList.DOUBLE_CLICK_EVENT ||
         textType === OsEventTypeList.DOUBLE_CLICK_EVENT
       ) {
-        console.log('Double-tap detected. Stopping IMU and shutting down.')
+        console.log('Double-tap detected. Stopping IMU, clearing sky timer, and shutting down.')
+        clearInterval(recomputeTimer)
         void eventBridge.imuControl(false)
         eventBridge.shutDownPageContainer(1)
         return
       }
 
-      // System exit and abnormal exit cleanup -- stop IMU
+      // System exit and abnormal exit cleanup -- stop IMU and clear timer
       if (
         sysType === OsEventTypeList.SYSTEM_EXIT_EVENT ||
         sysType === OsEventTypeList.ABNORMAL_EXIT_EVENT
       ) {
-        console.log(`System event: ${sysType}. Stopping IMU and cleaning up.`)
+        console.log(`System event: ${sysType}. Stopping IMU, clearing sky timer, and cleaning up.`)
+        clearInterval(recomputeTimer)
         void eventBridge.imuControl(false)
       }
     })
   }
 
   console.log(
-    'Phase 3 pipeline complete. IMU + compass streaming active.',
+    'Phase 4 pipeline complete. Live tracking active with 1Hz sky recomputation.',
   )
 }
 
