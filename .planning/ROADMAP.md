@@ -98,7 +98,10 @@ Plans:
   1. A calibration flow guides the user step-by-step ("face north, tap to confirm" or similar)
   2. The computed compass offset is applied to all subsequent heading readings
   3. Star field azimuth accuracy visibly improves after calibration (Polaris is near north, known bright stars align)
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+**Wave 1**
+- [ ] 05-01-PLAN.md -- Calibration module (TDD) and phone-screen calibration wizard wired into app flow
 
 ### Phase 6: Planets, Sun, and Moon
 **Goal**: User sees the five naked-eye planets, Sun, and Moon rendered at their correct sky positions with labels
@@ -175,7 +178,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 2. IMU Head Pitch | 1/1 | Complete | 2026-06-27 |
 | 3. Compass, GPS, and Sensor Fusion | 1/1 | Complete | 2026-06-27 |
 | 4. Live Star Field Tracking | 1/1 | Complete | 2026-06-27 |
-| 5. Compass Calibration Wizard | 0/0 | Not started | - |
+| 5. Compass Calibration Wizard | 0/1 | Not started | - |
 | 6. Planets, Sun, and Moon | 0/0 | Not started | - |
 | 7. Constellations and Star Labels | 0/0 | Not started | - |
 | 8. Interaction Modes | 0/0 | Not started | - |
