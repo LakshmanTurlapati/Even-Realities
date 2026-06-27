@@ -11,6 +11,7 @@ import type {
   ConstellationSegment,
   NamedStarLabel,
 } from './constellations'
+import type { GuideArrow } from './finder'
 import type { HighlightedObject } from './highlight'
 import type { RenderedStar, TileConfig } from './types'
 
@@ -152,6 +153,59 @@ export function renderHighlight(
   } else {
     ctx.fillText(highlighted.name, rightX, labelY)
   }
+}
+
+/** Render selected finder target and optional rise/set text without clearing. */
+export function renderFinderHud(
+  ctx: CanvasRenderingContext2D,
+  targetLabel: string | null,
+  riseSetLabel: string | null,
+): void {
+  if (targetLabel === null) return
+
+  ctx.font = '8px monospace'
+  ctx.fillStyle = '#00ff00'
+  ctx.fillText(`TGT ${targetLabel}`, 4, 34)
+
+  if (riseSetLabel !== null) {
+    ctx.fillText(riseSetLabel, 4, 46)
+  }
+}
+
+/** Render an offscreen selected-target guide arrow without clearing. */
+export function renderGuideArrow(
+  ctx: CanvasRenderingContext2D,
+  arrow: GuideArrow | null,
+): void {
+  if (arrow === null) return
+
+  ctx.font = '10px monospace'
+  ctx.fillStyle = '#00ff00'
+  ctx.fillText(arrow.glyph, arrow.x, arrow.y)
+
+  ctx.font = '8px monospace'
+  const labelWidth = arrow.targetName.length * 5
+  const rightX = arrow.x + 12
+  const leftX = arrow.x - 8 - labelWidth
+  const labelY = Math.max(10, Math.min(284, arrow.y))
+
+  if (rightX + labelWidth > 576) {
+    ctx.fillText(arrow.targetName, leftX, labelY)
+  } else {
+    ctx.fillText(arrow.targetName, rightX, labelY)
+  }
+}
+
+/** Render compact launch highlights without clearing. */
+export function renderTonightHighlights(
+  ctx: CanvasRenderingContext2D,
+  highlights: string[],
+): void {
+  if (highlights.length === 0) return
+
+  ctx.font = '8px monospace'
+  ctx.fillStyle = '#00ff00'
+  ctx.fillText(`Tonight ${highlights.join(' ')}`, 4, 284)
 }
 
 /**

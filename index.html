@@ -17,9 +17,11 @@
       }
       #app {
         display: flex;
+        flex-direction: column;
         height: 100%;
         align-items: center;
         justify-content: center;
+        gap: 16px;
         padding: 24px;
         box-sizing: border-box;
         text-align: center;
@@ -82,6 +84,25 @@
         padding: 4px 8px;
         -webkit-tap-highlight-color: transparent;
       }
+      #finder-controls {
+        width: min(320px, 100%);
+      }
+      #target-select {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #4CAF50;
+        border-radius: 8px;
+        background: #111;
+        color: #E5E5E5;
+        font: inherit;
+      }
+      #target-info {
+        min-height: 20px;
+        margin: 8px 0 0;
+        color: #9ee89e;
+        font-size: 13px;
+      }
     </style>
   </head>
   <body>
@@ -95,6 +116,10 @@
         <button id="skip-calibration-btn">Skip</button>
       </div>
       <span id="status-text" class="hidden">Stargazer is running. Check the glasses display.</span>
+      <div id="finder-controls" class="hidden">
+        <select id="target-select" aria-label="Target"></select>
+        <p id="target-info"></p>
+      </div>
     </div>
     <canvas id="starfield" width="576" height="288"></canvas>
     <script type="module" src="/src/main.ts"></script>
