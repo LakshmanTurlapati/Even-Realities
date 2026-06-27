@@ -33,12 +33,15 @@ import { loadCatalog, computeStarPositions, projectToViewport } from './stars'
 import {
   renderConstellationLabels,
   renderConstellationLines,
+  renderCardinalMarkers,
+  renderHud,
   renderStarField,
   renderStarLabels,
   renderSolarSystemObjects,
   splitToTiles,
   tileToBytes,
 } from './renderer'
+import type { RenderedSolarSystemObject } from './renderer'
 import { computeSolarSystemPositions } from './planets'
 import {
   computeConstellationCentroids,
@@ -62,6 +65,14 @@ import {
   saveCalibration,
   loadCalibration,
 } from './calibration'
+import {
+  adjustMagnitudeLimit,
+  filterStarsByMagnitude,
+  formatHudLabel,
+  getVisibleCardinalMarkers,
+  nextDisplayMode,
+} from './interactions'
+import type { DisplayMode } from './interactions'
 
 // Module-level compass calibration offset applied to all heading readings.
 let compassOffset = 0
@@ -387,6 +398,10 @@ async function startPipeline(): Promise<void> {
   let currentPitch = 0
   let currentHeading = 0
 
+  // Current glasses interaction state.
+  let displayMode: DisplayMode = 'all'
+  let magnitudeLimit = 4.0
+
   // ── Step 5: Compute star positions ─────────────────────────────────────
   const catalog = loadCatalog()
   const constellationData = loadConstellations()
@@ -428,57 +443,140 @@ async function startPipeline(): Promise<void> {
     }
   }
 
-  const renderedStars: RenderedStar[] = []
-  for (const pos of visibleStars) {
-    const projected = projectToViewport(pos.azimuth, pos.altitude, currentHeading, currentPitch, CANVAS_W, CANVAS_H)
-    if (projected) {
-      renderedStars.push({
-        x: projected.x,
-        y: projected.y,
-        radius: starRadius(pos.star.vmag),
-        vmag: pos.star.vmag,
-        name: pos.star.name,
+  function projectStarsForFrame(
+    starPositions: ReturnType<typeof filterStarsByMagnitude>,
+  ): RenderedStar[] {
+    const renderedStars: RenderedStar[] = []
+
+    for (const pos of starPositions) {
+      const projected = projectToViewport(
+        pos.azimuth,
+        pos.altitude,
+        currentHeading,
+        currentPitch,
+        CANVAS_W,
+        CANVAS_H,
+      )
+      if (projected) {
+        renderedStars.push({
+          x: projected.x,
+          y: projected.y,
+          radius: starRadius(pos.star.vmag),
+          vmag: pos.star.vmag,
+          name: pos.star.name,
+        })
+      }
+    }
+
+    return renderedStars
+  }
+
+  function projectSolarSystemObjectsForFrame(): RenderedSolarSystemObject[] {
+    return solarSystemPositions
+      .map((pos) => {
+        const projected = projectToViewport(
+          pos.azimuth,
+          pos.altitude,
+          currentHeading,
+          currentPitch,
+          CANVAS_W,
+          CANVAS_H,
+        )
+        if (!projected) return null
+        return {
+          x: projected.x,
+          y: projected.y,
+          radius: pos.radius,
+          symbol: pos.symbol,
+          name: pos.body,
+        }
       })
+      .filter((p): p is RenderedSolarSystemObject => p !== null)
+  }
+
+  function renderSkyFrame(): {
+    stars: number
+    constellationSegments: number
+    constellationLabels: number
+    planets: number
+    cardinalMarkers: number
+  } {
+    const densityFilteredStars = filterStarsByMagnitude(visibleStars, magnitudeLimit)
+    const renderedStars = projectStarsForFrame(densityFilteredStars)
+    const showConstellations = displayMode === 'all' || displayMode === 'constellations'
+    const showPlanets = displayMode === 'all' || displayMode === 'planets'
+    const showStarLabels =
+      displayMode === 'all' ||
+      displayMode === 'stars' ||
+      displayMode === 'constellations'
+
+    renderStarField(ctx, renderedStars, CANVAS_W, CANVAS_H)
+
+    let constellationSegmentCount = 0
+    let constellationLabelCount = 0
+    let planetCount = 0
+
+    if (showConstellations) {
+      const constellationSegments = getVisibleSegments(
+        constellationData.lines,
+        densityFilteredStars,
+        currentHeading,
+        currentPitch,
+        CANVAS_W,
+        CANVAS_H,
+      )
+      renderConstellationLines(ctx, constellationSegments)
+      renderStarDots(ctx, renderedStars)
+      constellationSegmentCount = constellationSegments.length
+
+      const constellationCentroids = computeConstellationCentroids(
+        constellationData.lines,
+        constellationData.names,
+        densityFilteredStars,
+        currentHeading,
+        currentPitch,
+        CANVAS_W,
+        CANVAS_H,
+      )
+      renderConstellationLabels(ctx, constellationCentroids)
+      constellationLabelCount = constellationCentroids.length
+    }
+
+    if (showPlanets) {
+      const projectedPlanets = projectSolarSystemObjectsForFrame()
+      renderSolarSystemObjects(ctx, projectedPlanets)
+      planetCount = projectedPlanets.length
+    }
+
+    if (showStarLabels) {
+      renderStarLabels(ctx, getNamedStars(renderedStars))
+    }
+
+    const cardinalMarkers = getVisibleCardinalMarkers(
+      currentHeading,
+      currentPitch,
+      CANVAS_W,
+      CANVAS_H,
+    )
+    renderCardinalMarkers(ctx, cardinalMarkers)
+    renderHud(ctx, formatHudLabel(displayMode, magnitudeLimit))
+
+    return {
+      stars: renderedStars.length,
+      constellationSegments: constellationSegmentCount,
+      constellationLabels: constellationLabelCount,
+      planets: planetCount,
+      cardinalMarkers: cardinalMarkers.length,
     }
   }
 
-  renderStarField(ctx, renderedStars, CANVAS_W, CANVAS_H)
-  const constellationSegments = getVisibleSegments(
-    constellationData.lines,
-    visibleStars,
-    currentHeading,
-    currentPitch,
-    CANVAS_W,
-    CANVAS_H,
-  )
-  renderConstellationLines(ctx, constellationSegments)
-  renderStarDots(ctx, renderedStars)
-
-  // Project and render solar system objects on top of stars
-  const projectedPlanets = solarSystemPositions
-    .map((pos) => {
-      const projected = projectToViewport(pos.azimuth, pos.altitude, currentHeading, currentPitch, CANVAS_W, CANVAS_H)
-      if (!projected) return null
-      return { x: projected.x, y: projected.y, radius: pos.radius, symbol: pos.symbol, name: pos.body }
-    })
-    .filter((p): p is NonNullable<typeof p> => p !== null)
-  renderSolarSystemObjects(ctx, projectedPlanets)
-  const constellationCentroids = computeConstellationCentroids(
-    constellationData.lines,
-    constellationData.names,
-    visibleStars,
-    currentHeading,
-    currentPitch,
-    CANVAS_W,
-    CANVAS_H,
-  )
-  renderConstellationLabels(ctx, constellationCentroids)
-  renderStarLabels(ctx, getNamedStars(renderedStars))
+  const initialFrame = renderSkyFrame()
 
   console.log(
-    `Rendered ${renderedStars.length} stars, ${constellationSegments.length} ` +
-    `constellation segments, ${constellationCentroids.length} constellation labels, ` +
-    `and ${projectedPlanets.length} solar system objects on ${CANVAS_W}x${CANVAS_H} canvas`,
+    `Rendered ${initialFrame.stars} stars, ${initialFrame.constellationSegments} ` +
+    `constellation segments, ${initialFrame.constellationLabels} constellation labels, ` +
+    `${initialFrame.planets} solar system objects, and ` +
+    `${initialFrame.cardinalMarkers} cardinal markers on ${CANVAS_W}x${CANVAS_H} canvas`,
   )
 
   // ── Step 7: Push to display ────────────────────────────────────────────
@@ -588,68 +686,7 @@ async function startPipeline(): Promise<void> {
 
     void (async () => {
       try {
-        // Project visible stars using FOV-based viewport projection
-        const updatedStars: RenderedStar[] = []
-        for (const pos of visibleStars) {
-          const projected = projectToViewport(
-            pos.azimuth,
-            pos.altitude,
-            currentHeading,
-            currentPitch,
-            CANVAS_W,
-            CANVAS_H,
-          )
-          if (projected) {
-            updatedStars.push({
-              x: projected.x,
-              y: projected.y,
-              radius: starRadius(pos.star.vmag),
-              vmag: pos.star.vmag,
-              name: pos.star.name,
-            })
-          }
-        }
-
-        // Project solar system objects through viewport
-        const updatedPlanets = solarSystemPositions
-          .map((pos) => {
-            const projected = projectToViewport(
-              pos.azimuth,
-              pos.altitude,
-              currentHeading,
-              currentPitch,
-              CANVAS_W,
-              CANVAS_H,
-            )
-            if (!projected) return null
-            return { x: projected.x, y: projected.y, radius: pos.radius, symbol: pos.symbol, name: pos.body }
-          })
-          .filter((p): p is NonNullable<typeof p> => p !== null)
-
-        // Re-render canvas with constellations under dots, then labels on top.
-        renderStarField(ctx, updatedStars, CANVAS_W, CANVAS_H)
-        const updatedConstellationSegments = getVisibleSegments(
-          constellationData.lines,
-          visibleStars,
-          currentHeading,
-          currentPitch,
-          CANVAS_W,
-          CANVAS_H,
-        )
-        renderConstellationLines(ctx, updatedConstellationSegments)
-        renderStarDots(ctx, updatedStars)
-        renderSolarSystemObjects(ctx, updatedPlanets)
-        const updatedConstellationCentroids = computeConstellationCentroids(
-          constellationData.lines,
-          constellationData.names,
-          visibleStars,
-          currentHeading,
-          currentPitch,
-          CANVAS_W,
-          CANVAS_H,
-        )
-        renderConstellationLabels(ctx, updatedConstellationCentroids)
-        renderStarLabels(ctx, getNamedStars(updatedStars))
+        renderSkyFrame()
 
         // Push tiles sequentially (reuse Phase 1 tile pipeline)
         if (sensorBridge) {
@@ -822,6 +859,36 @@ async function startPipeline(): Promise<void> {
         console.log(`System event: ${sysType}. Stopping IMU, clearing sky timer, and cleaning up.`)
         clearInterval(recomputeTimer)
         void eventBridge.imuControl(false)
+        return
+      }
+
+      if (
+        sysType === OsEventTypeList.CLICK_EVENT ||
+        textType === OsEventTypeList.CLICK_EVENT
+      ) {
+        displayMode = nextDisplayMode(displayMode)
+        console.log(`Display mode: ${displayMode}`)
+        triggerRender()
+        return
+      }
+
+      if (
+        sysType === OsEventTypeList.SCROLL_TOP_EVENT ||
+        textType === OsEventTypeList.SCROLL_TOP_EVENT
+      ) {
+        magnitudeLimit = adjustMagnitudeLimit(magnitudeLimit, 'more')
+        console.log(`Magnitude limit: ${magnitudeLimit.toFixed(1)}`)
+        triggerRender()
+        return
+      }
+
+      if (
+        sysType === OsEventTypeList.SCROLL_BOTTOM_EVENT ||
+        textType === OsEventTypeList.SCROLL_BOTTOM_EVENT
+      ) {
+        magnitudeLimit = adjustMagnitudeLimit(magnitudeLimit, 'fewer')
+        console.log(`Magnitude limit: ${magnitudeLimit.toFixed(1)}`)
+        triggerRender()
       }
     })
   }
