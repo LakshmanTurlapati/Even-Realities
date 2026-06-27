@@ -34,7 +34,9 @@ import {
   renderConstellationLabels,
   renderConstellationLines,
   renderCardinalMarkers,
+  renderHighlight,
   renderHud,
+  renderMoonHud,
   renderStarField,
   renderStarLabels,
   renderSolarSystemObjects,
@@ -43,6 +45,9 @@ import {
 } from './renderer'
 import type { RenderedSolarSystemObject } from './renderer'
 import { computeSolarSystemPositions } from './planets'
+import { findNearestHighlightCandidate } from './highlight'
+import type { HighlightCandidate } from './highlight'
+import { formatMoonHudLabel, getMoonPhaseInfo } from './moon'
 import {
   computeConstellationCentroids,
   getNamedStars,
@@ -415,6 +420,7 @@ async function startPipeline(): Promise<void> {
   const time = new Date()
   let visibleStars = computeStarPositions(catalog, observer, time)
   let solarSystemPositions = computeSolarSystemPositions(observer, time)
+  let moonPhaseInfo = getMoonPhaseInfo(time)
   console.log(
     `Computed positions for ${visibleStars.length} visible stars out of ${catalog.length} catalog entries`,
   )
@@ -500,15 +506,18 @@ async function startPipeline(): Promise<void> {
     constellationLabels: number
     planets: number
     cardinalMarkers: number
+    highlighted: number
   } {
     const densityFilteredStars = filterStarsByMagnitude(visibleStars, magnitudeLimit)
     const renderedStars = projectStarsForFrame(densityFilteredStars)
+    const namedStarLabels = getNamedStars(renderedStars)
     const showConstellations = displayMode === 'all' || displayMode === 'constellations'
     const showPlanets = displayMode === 'all' || displayMode === 'planets'
     const showStarLabels =
       displayMode === 'all' ||
       displayMode === 'stars' ||
       displayMode === 'constellations'
+    const projectedPlanets = showPlanets ? projectSolarSystemObjectsForFrame() : []
 
     renderStarField(ctx, renderedStars, CANVAS_W, CANVAS_H)
 
@@ -543,14 +552,46 @@ async function startPipeline(): Promise<void> {
     }
 
     if (showPlanets) {
-      const projectedPlanets = projectSolarSystemObjectsForFrame()
       renderSolarSystemObjects(ctx, projectedPlanets)
       planetCount = projectedPlanets.length
     }
 
     if (showStarLabels) {
-      renderStarLabels(ctx, getNamedStars(renderedStars))
+      renderStarLabels(ctx, namedStarLabels)
     }
+
+    const highlightCandidates: HighlightCandidate[] = []
+
+    if (showStarLabels) {
+      highlightCandidates.push(
+        ...namedStarLabels.map((star) => ({
+          name: star.name,
+          x: star.x,
+          y: star.y,
+          radius: 5,
+          kind: 'star' as const,
+        })),
+      )
+    }
+
+    if (showPlanets) {
+      highlightCandidates.push(
+        ...projectedPlanets.map((object) => ({
+          name: object.name,
+          x: object.x,
+          y: object.y,
+          radius: object.radius,
+          kind: 'solar-system' as const,
+        })),
+      )
+    }
+
+    const highlighted = findNearestHighlightCandidate(
+      highlightCandidates,
+      CANVAS_W,
+      CANVAS_H,
+    )
+    renderHighlight(ctx, highlighted)
 
     const cardinalMarkers = getVisibleCardinalMarkers(
       currentHeading,
@@ -560,6 +601,7 @@ async function startPipeline(): Promise<void> {
     )
     renderCardinalMarkers(ctx, cardinalMarkers)
     renderHud(ctx, formatHudLabel(displayMode, magnitudeLimit))
+    renderMoonHud(ctx, formatMoonHudLabel(moonPhaseInfo))
 
     return {
       stars: renderedStars.length,
@@ -567,6 +609,7 @@ async function startPipeline(): Promise<void> {
       constellationLabels: constellationLabelCount,
       planets: planetCount,
       cardinalMarkers: cardinalMarkers.length,
+      highlighted: highlighted ? 1 : 0,
     }
   }
 
@@ -576,7 +619,8 @@ async function startPipeline(): Promise<void> {
     `Rendered ${initialFrame.stars} stars, ${initialFrame.constellationSegments} ` +
     `constellation segments, ${initialFrame.constellationLabels} constellation labels, ` +
     `${initialFrame.planets} solar system objects, and ` +
-    `${initialFrame.cardinalMarkers} cardinal markers on ${CANVAS_W}x${CANVAS_H} canvas`,
+    `${initialFrame.cardinalMarkers} cardinal markers with ` +
+    `${initialFrame.highlighted} highlighted object on ${CANVAS_W}x${CANVAS_H} canvas`,
   )
 
   // ── Step 7: Push to display ────────────────────────────────────────────
@@ -667,6 +711,7 @@ async function startPipeline(): Promise<void> {
     const now = new Date()
     visibleStars = computeStarPositions(catalog, observer, now)
     solarSystemPositions = computeSolarSystemPositions(observer, now)
+    moonPhaseInfo = getMoonPhaseInfo(now)
     triggerRender()
   }, SKY_RECOMPUTE_MS)
 
@@ -894,7 +939,7 @@ async function startPipeline(): Promise<void> {
   }
 
   console.log(
-    `Phase 8 pipeline complete. Live tracking with interaction modes, cardinal markers, and compass offset: ${compassOffset} degrees.`,
+    `Phase 9 pipeline complete. Live tracking with moon phase HUD, auto-highlight, interaction modes, cardinal markers, and compass offset: ${compassOffset} degrees.`,
   )
 }
 
