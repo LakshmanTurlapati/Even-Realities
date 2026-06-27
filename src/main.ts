@@ -34,20 +34,31 @@ import {
   renderConstellationLabels,
   renderConstellationLines,
   renderCardinalMarkers,
+  renderFinderHud,
+  renderGuideArrow,
   renderHighlight,
   renderHud,
   renderMoonHud,
   renderStarField,
   renderStarLabels,
   renderSolarSystemObjects,
+  renderTonightHighlights,
   splitToTiles,
   tileToBytes,
 } from './renderer'
 import type { RenderedSolarSystemObject } from './renderer'
 import { computeSolarSystemPositions } from './planets'
 import { findNearestHighlightCandidate } from './highlight'
-import type { HighlightCandidate } from './highlight'
+import type { HighlightCandidate, HighlightedObject } from './highlight'
 import { formatMoonHudLabel, getMoonPhaseInfo } from './moon'
+import {
+  buildFinderTargets,
+  computeGuideArrow,
+  computeRiseSetInfo,
+  computeTonightHighlights,
+  formatRiseSetLabel,
+} from './finder'
+import type { FinderTarget } from './finder'
 import {
   computeConstellationCentroids,
   getNamedStars,
@@ -230,6 +241,10 @@ async function main(): Promise<void> {
 }
 
 async function startPipeline(): Promise<void> {
+  const finderControls = document.getElementById('finder-controls') as HTMLDivElement | null
+  const targetSelect = document.getElementById('target-select') as HTMLSelectElement | null
+  const targetInfo = document.getElementById('target-info') as HTMLParagraphElement | null
+
   // ── Step 1: Bridge initialization ──────────────────────────────────────
   let bridge: EvenAppBridge | null = null
   try {
@@ -421,6 +436,11 @@ async function startPipeline(): Promise<void> {
   let visibleStars = computeStarPositions(catalog, observer, time)
   let solarSystemPositions = computeSolarSystemPositions(observer, time)
   let moonPhaseInfo = getMoonPhaseInfo(time)
+  let finderTargets: FinderTarget[] = []
+  let selectedFinderTargetId: string | null = null
+  let selectedFinderTarget: FinderTarget | null = null
+  let selectedRiseSetLabel: string | null = null
+  let tonightHighlights: string[] = []
   console.log(
     `Computed positions for ${visibleStars.length} visible stars out of ${catalog.length} catalog entries`,
   )
@@ -439,6 +459,68 @@ async function startPipeline(): Promise<void> {
 
   const CANVAS_W = 576
   const CANVAS_H = 288
+
+  function syncFinderControls(): void {
+    if (!finderControls || !targetSelect) return
+
+    finderControls.classList.toggle('hidden', finderTargets.length === 0)
+
+    const signature = finderTargets.map((target) => target.id).join('|')
+    if (targetSelect.dataset.signature !== signature) {
+      targetSelect.replaceChildren(
+        ...finderTargets.map((target) => {
+          const option = document.createElement('option')
+          option.value = target.id
+          option.textContent = target.name
+          return option
+        }),
+      )
+      targetSelect.dataset.signature = signature
+    }
+
+    targetSelect.value = selectedFinderTargetId ?? ''
+
+    if (targetInfo) {
+      if (selectedFinderTarget) {
+        const riseSetSuffix = selectedRiseSetLabel ? ` ${selectedRiseSetLabel}` : ''
+        targetInfo.textContent = `${selectedFinderTarget.name}${riseSetSuffix}`
+      } else {
+        targetInfo.textContent = ''
+      }
+    }
+  }
+
+  function resolveSelectedFinderTarget(now: Date): void {
+    if (finderTargets.length === 0) {
+      selectedFinderTargetId = null
+      selectedFinderTarget = null
+      selectedRiseSetLabel = null
+      return
+    }
+
+    let target = finderTargets.find((item) => item.id === selectedFinderTargetId)
+    if (!target) {
+      const highlightTarget = finderTargets.find((item) => item.name === tonightHighlights[0])
+      target = highlightTarget ?? finderTargets[0]
+      selectedFinderTargetId = target.id
+    }
+
+    selectedFinderTarget = target
+    selectedRiseSetLabel = formatRiseSetLabel(
+      computeRiseSetInfo(selectedFinderTarget, observer, now),
+    )
+  }
+
+  function refreshFinderTargets(now: Date): void {
+    finderTargets = buildFinderTargets(
+      visibleStars,
+      solarSystemPositions,
+      constellationData,
+    )
+    tonightHighlights = computeTonightHighlights(finderTargets, 3)
+    resolveSelectedFinderTarget(now)
+    syncFinderControls()
+  }
 
   function renderStarDots(ctx: CanvasRenderingContext2D, stars: RenderedStar[]): void {
     ctx.fillStyle = '#00ff00'
@@ -500,6 +582,40 @@ async function startPipeline(): Promise<void> {
       .filter((p): p is RenderedSolarSystemObject => p !== null)
   }
 
+  function projectSelectedTargetForFrame(): HighlightedObject | null {
+    if (selectedFinderTarget === null) return null
+
+    const projected = projectToViewport(
+      selectedFinderTarget.azimuth,
+      selectedFinderTarget.altitude,
+      currentHeading,
+      currentPitch,
+      CANVAS_W,
+      CANVAS_H,
+    )
+    if (!projected) return null
+
+    return {
+      name: selectedFinderTarget.name,
+      x: projected.x,
+      y: projected.y,
+      radius: selectedFinderTarget.radius,
+      kind: selectedFinderTarget.kind === 'solar-system' ? 'solar-system' : 'star',
+      distanceSquared: 0,
+    }
+  }
+
+  refreshFinderTargets(time)
+
+  if (targetSelect) {
+    targetSelect.addEventListener('change', () => {
+      selectedFinderTargetId = targetSelect.value || null
+      resolveSelectedFinderTarget(new Date())
+      syncFinderControls()
+      triggerRender()
+    })
+  }
+
   function renderSkyFrame(): {
     stars: number
     constellationSegments: number
@@ -507,6 +623,7 @@ async function startPipeline(): Promise<void> {
     planets: number
     cardinalMarkers: number
     highlighted: number
+    guideArrow: number
   } {
     const densityFilteredStars = filterStarsByMagnitude(visibleStars, magnitudeLimit)
     const renderedStars = projectStarsForFrame(densityFilteredStars)
@@ -593,6 +710,19 @@ async function startPipeline(): Promise<void> {
     )
     renderHighlight(ctx, highlighted)
 
+    const selectedTargetHighlight = projectSelectedTargetForFrame()
+    const guideArrow = selectedFinderTarget && selectedTargetHighlight === null
+      ? computeGuideArrow(
+        selectedFinderTarget,
+        currentHeading,
+        currentPitch,
+        CANVAS_W,
+        CANVAS_H,
+      )
+      : null
+    renderHighlight(ctx, selectedTargetHighlight)
+    renderGuideArrow(ctx, guideArrow)
+
     const cardinalMarkers = getVisibleCardinalMarkers(
       currentHeading,
       currentPitch,
@@ -602,6 +732,12 @@ async function startPipeline(): Promise<void> {
     renderCardinalMarkers(ctx, cardinalMarkers)
     renderHud(ctx, formatHudLabel(displayMode, magnitudeLimit))
     renderMoonHud(ctx, formatMoonHudLabel(moonPhaseInfo))
+    renderFinderHud(
+      ctx,
+      selectedFinderTarget?.name ?? null,
+      selectedRiseSetLabel,
+    )
+    renderTonightHighlights(ctx, tonightHighlights)
 
     return {
       stars: renderedStars.length,
@@ -610,6 +746,7 @@ async function startPipeline(): Promise<void> {
       planets: planetCount,
       cardinalMarkers: cardinalMarkers.length,
       highlighted: highlighted ? 1 : 0,
+      guideArrow: guideArrow ? 1 : 0,
     }
   }
 
@@ -620,7 +757,9 @@ async function startPipeline(): Promise<void> {
     `constellation segments, ${initialFrame.constellationLabels} constellation labels, ` +
     `${initialFrame.planets} solar system objects, and ` +
     `${initialFrame.cardinalMarkers} cardinal markers with ` +
-    `${initialFrame.highlighted} highlighted object on ${CANVAS_W}x${CANVAS_H} canvas`,
+    `${initialFrame.highlighted} highlighted object, ${initialFrame.guideArrow} ` +
+    `guide arrow, and ${tonightHighlights.length} tonight highlights on ` +
+    `${CANVAS_W}x${CANVAS_H} canvas`,
   )
 
   // ── Step 7: Push to display ────────────────────────────────────────────
@@ -712,6 +851,7 @@ async function startPipeline(): Promise<void> {
     visibleStars = computeStarPositions(catalog, observer, now)
     solarSystemPositions = computeSolarSystemPositions(observer, now)
     moonPhaseInfo = getMoonPhaseInfo(now)
+    refreshFinderTargets(now)
     triggerRender()
   }, SKY_RECOMPUTE_MS)
 
@@ -939,7 +1079,7 @@ async function startPipeline(): Promise<void> {
   }
 
   console.log(
-    `Phase 9 pipeline complete. Live tracking with moon phase HUD, auto-highlight, interaction modes, cardinal markers, and compass offset: ${compassOffset} degrees.`,
+    `Phase 10 pipeline complete. Object finder, rise/set HUD, tonight highlights, moon phase, interaction modes, cardinal markers, and compass offset: ${compassOffset} degrees.`,
   )
 }
 
