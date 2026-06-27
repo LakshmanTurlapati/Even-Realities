@@ -84,7 +84,10 @@ Plans:
   2. Deadband filtering prevents jittery re-renders during micro-movements (display stays stable when holding still)
   3. The two-speed update loop is working: sky positions recompute at ~1Hz, viewport projection updates on head movement
   4. Fast head sweeps degrade gracefully (stale frames are acceptable, no crashes or freezes)
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+**Wave 1**
+- [ ] 04-01-PLAN.md -- FOV-based viewport projection (TDD) and 1Hz recomputation loop wiring
 
 ### Phase 5: Compass Calibration Wizard
 **Goal**: User can calibrate the phone-to-glasses compass offset so that azimuth accuracy is reliable for their carrying position
@@ -171,7 +174,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 1. Canvas Pipeline and Hardware Validation | 2/2 | Complete | 2026-06-26 |
 | 2. IMU Head Pitch | 1/1 | Complete | 2026-06-27 |
 | 3. Compass, GPS, and Sensor Fusion | 1/1 | Complete | 2026-06-27 |
-| 4. Live Star Field Tracking | 0/0 | Not started | - |
+| 4. Live Star Field Tracking | 0/1 | Not started | - |
 | 5. Compass Calibration Wizard | 0/0 | Not started | - |
 | 6. Planets, Sun, and Moon | 0/0 | Not started | - |
 | 7. Constellations and Star Labels | 0/0 | Not started | - |
