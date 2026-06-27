@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Compass Calibration Wizard** - Guide the user through phone-to-glasses compass alignment so azimuth accuracy is reliable
 - [x] **Phase 6: Planets, Sun, and Moon** - Compute and render solar system objects (5 planets, Sun, Moon) with correct positions and labels
 - [x] **Phase 7: Constellations and Star Labels** - Draw constellation line patterns, label constellation names, and label bright named stars
-- [ ] **Phase 8: Interaction Modes** - Add temple tap layer toggling, scroll-based magnitude adjustment, and cardinal direction markers
+- [x] **Phase 8: Interaction Modes** - Add temple tap layer toggling, scroll-based magnitude adjustment, and cardinal direction markers
 - [ ] **Phase 9: Moon Phase and Auto-Highlight** - Show moon phase information and auto-highlight the nearest bright object to the user's gaze center
 - [ ] **Phase 10: Object Finder and Tonight's Highlights** - Object finder with guide arrow, rise/set times for celestial objects, and a launch-time highlights summary
 
