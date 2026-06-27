@@ -72,7 +72,7 @@ Plans:
 **Plans:** 1 plan
 Plans:
 **Wave 1**
-- [ ] 03-01-PLAN.md -- Compass heading extraction (TDD), iOS permission flow, dual-axis viewport projection with sensor fusion
+- [x] 03-01-PLAN.md -- Compass heading extraction (TDD), iOS permission flow, dual-axis viewport projection with sensor fusion
 
 ### Phase 4: Live Star Field Tracking
 **Goal**: User experiences smooth, real-time star field updates as they scan across the sky -- the core stargazing experience works

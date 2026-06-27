@@ -20,9 +20,9 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Sensors & Positioning
 
 - [x] **SENS-01**: G2 IMU accelerometer provides head pitch (looking up/down) via bridge.imuControl()
-- [ ] **SENS-02**: Phone DeviceOrientationEvent provides compass heading (azimuth) for body facing direction
-- [ ] **SENS-03**: Sensor fusion combines G2 pitch + phone compass into a unified look direction
-- [ ] **SENS-04**: GPS position acquired via bridge.location() for accurate sky computation
+- [x] **SENS-02**: Phone DeviceOrientationEvent provides compass heading (azimuth) for body facing direction
+- [x] **SENS-03**: Sensor fusion combines G2 pitch + phone compass into a unified look direction
+- [x] **SENS-04**: GPS position acquired via bridge.location() for accurate sky computation
 - [ ] **SENS-05**: Smooth head tracking with deadband filtering prevents jittery display updates
 - [ ] **SENS-06**: Calibration wizard guides user through phone-to-glasses compass alignment ("face north, tap to confirm")
 
@@ -79,9 +79,9 @@ Deferred to future release. Tracked but not in current roadmap.
 | SKY-06 | Phase 7: Constellations and Star Labels | Pending |
 | SKY-07 | Phase 7: Constellations and Star Labels | Pending |
 | SENS-01 | Phase 2: IMU Head Pitch | Complete |
-| SENS-02 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
-| SENS-03 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
-| SENS-04 | Phase 3: Compass, GPS, and Sensor Fusion | Pending |
+| SENS-02 | Phase 3: Compass, GPS, and Sensor Fusion | Complete |
+| SENS-03 | Phase 3: Compass, GPS, and Sensor Fusion | Complete |
+| SENS-04 | Phase 3: Compass, GPS, and Sensor Fusion | Complete |
 | SENS-05 | Phase 4: Live Star Field Tracking | Pending |
 | SENS-06 | Phase 5: Compass Calibration Wizard | Pending |
 | INTR-01 | Phase 8: Interaction Modes | Pending |
