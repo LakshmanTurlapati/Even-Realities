@@ -1,12 +1,15 @@
 /**
- * IMU sensor processing for head pitch tracking.
+ * Sensor processing for head pitch and compass heading tracking.
  *
  * Pure math functions with no DOM or SDK dependencies:
  * - computePitch: extract pitch angle from accelerometer gravity vector
- * - complementaryFilter: smooth noisy pitch readings
- * - createDeadband: suppress re-renders on micro-movements
+ * - extractCompassHeading: extract compass heading from DeviceOrientationEvent
+ * - complementaryFilter: smooth noisy sensor readings (pitch or heading)
+ * - applyDeadband: suppress re-renders on micro-movements (configurable threshold)
+ * - createDeadband: backward-compatible deadband with 0.5 degree threshold
  *
  * Phase 2 Plan 01 -- G2 IMU head pitch integration.
+ * Phase 3 Plan 01 -- Phone compass heading and sensor fusion.
  */
 
 /** State for the complementary filter (tracks the smoothed pitch). */
@@ -17,6 +20,27 @@ export interface PitchState {
 /** State for the deadband filter (tracks the last emitted pitch). */
 export interface DeadbandFilter {
   lastEmittedPitch: number | null
+}
+
+/** Generic deadband state (tracks the last emitted value). */
+export interface DeadbandState {
+  lastEmitted: number | null
+}
+
+/**
+ * Compass event shape for extracting heading.
+ *
+ * Mirrors the relevant fields of DeviceOrientationEvent without importing
+ * the DOM type (which is unavailable in test environments). In main.ts,
+ * the real DeviceOrientationEvent is cast to this interface.
+ */
+export interface CompassEvent {
+  /** iOS compass heading (0-360, 0=north, clockwise). Present on iOS Safari/WebView. */
+  webkitCompassHeading?: number | null
+  /** Device orientation alpha (0-360). On Android with absolute=true, heading = 360 - alpha. */
+  alpha?: number | null
+  /** Whether the orientation is relative to the Earth's coordinate frame. */
+  absolute?: boolean
 }
 
 /**
@@ -71,16 +95,73 @@ export function complementaryFilter(
 }
 
 /**
- * Deadband filter to suppress re-renders on micro-movements.
+ * Extract compass heading from a DeviceOrientationEvent.
  *
- * Only passes through pitch values that differ from the last emitted
- * value by strictly more than 0.5 degrees. Prevents BLE thrashing
- * from hand tremor and sensor noise.
+ * Heading is in degrees, 0-360, where 0=north and increases clockwise.
+ *
+ * Priority:
+ * 1. iOS: event.webkitCompassHeading (direct compass heading)
+ * 2. Android: (360 - event.alpha) when event.absolute is true
+ * 3. Returns null if neither source provides a finite heading
+ *
+ * All numeric values validated with Number.isFinite (T-03-01 threat mitigation).
+ *
+ * @param event - CompassEvent with optional webkitCompassHeading, alpha, absolute
+ * @returns Heading in degrees (0-360) or null if unavailable
+ */
+export function extractCompassHeading(event: CompassEvent): number | null {
+  // iOS path: webkitCompassHeading
+  if (event.webkitCompassHeading != null && Number.isFinite(event.webkitCompassHeading)) {
+    return ((event.webkitCompassHeading % 360) + 360) % 360
+  }
+
+  // Android path: alpha with absolute=true
+  if (event.absolute === true && event.alpha != null && Number.isFinite(event.alpha)) {
+    const heading = 360 - event.alpha
+    return ((heading % 360) + 360) % 360
+  }
+
+  return null
+}
+
+/**
+ * Generic deadband filter with configurable threshold.
+ *
+ * Only passes through values that differ from the last emitted value
+ * by strictly more than the given threshold. Prevents BLE thrashing
+ * from sensor noise.
  *
  * Immutable -- returns a new filter object, never mutates the input.
  *
- * @param newPitch - Filtered pitch value to evaluate
+ * @param newValue - Filtered sensor value to evaluate
  * @param filter - Current deadband state
+ * @param threshold - Minimum delta to pass through (exclusive: delta must be > threshold)
+ * @returns Object with `passed` (the value if it passed, null if suppressed)
+ *          and `filter` (the updated or unchanged deadband state)
+ */
+export function applyDeadband(
+  newValue: number,
+  filter: DeadbandState,
+  threshold: number,
+): { passed: number | null; filter: DeadbandState } {
+  if (filter.lastEmitted === null) {
+    return { passed: newValue, filter: { lastEmitted: newValue } }
+  }
+  const delta = Math.abs(newValue - filter.lastEmitted)
+  if (delta > threshold) {
+    return { passed: newValue, filter: { lastEmitted: newValue } }
+  }
+  return { passed: null, filter }
+}
+
+/**
+ * Deadband filter to suppress re-renders on micro-movements.
+ *
+ * Thin wrapper around applyDeadband with a hardcoded 0.5 degree threshold.
+ * Maintained for backward compatibility with Phase 2 code.
+ *
+ * @param newPitch - Filtered pitch value to evaluate
+ * @param filter - Current deadband state (DeadbandFilter with lastEmittedPitch)
  * @returns Object with `passed` (the pitch if it passed, null if suppressed)
  *          and `filter` (the updated or unchanged deadband state)
  */
@@ -88,12 +169,12 @@ export function createDeadband(
   newPitch: number,
   filter: DeadbandFilter,
 ): { passed: number | null; filter: DeadbandFilter } {
-  if (filter.lastEmittedPitch === null) {
-    return { passed: newPitch, filter: { lastEmittedPitch: newPitch } }
+  // Convert DeadbandFilter (pitch-specific) to DeadbandState (generic)
+  const genericState: DeadbandState = { lastEmitted: filter.lastEmittedPitch }
+  const result = applyDeadband(newPitch, genericState, 0.5)
+  // Convert back to DeadbandFilter for backward compatibility
+  return {
+    passed: result.passed,
+    filter: { lastEmittedPitch: result.filter.lastEmitted },
   }
-  const delta = Math.abs(newPitch - filter.lastEmittedPitch)
-  if (delta > 0.5) {
-    return { passed: newPitch, filter: { lastEmittedPitch: newPitch } }
-  }
-  return { passed: null, filter }
 }
