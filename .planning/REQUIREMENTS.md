@@ -10,7 +10,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Sky Rendering
 
 - [x] **SKY-01**: User sees a real-time star field on the G2 display matching their current look direction
-- [ ] **SKY-02**: Stars are displayed as dots sized proportionally to their visual magnitude (brighter = larger)
+- [x] **SKY-02**: Stars are displayed as dots sized proportionally to their visual magnitude (brighter = larger)
 - [x] **SKY-03**: Planets (Mercury, Venus, Mars, Jupiter, Saturn) are displayed and labeled on the star field
 - [x] **SKY-04**: Sun and Moon are displayed and labeled with correct positions
 - [x] **SKY-05**: Bright stars (~20-30 named stars: Sirius, Polaris, Vega, Betelgeuse, etc.) are labeled
@@ -35,9 +35,9 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Information
 
 - [x] **INFO-01**: Moon phase indicator shows current phase name and percentage (e.g., "Waxing Gibbous 86%")
-- [ ] **INFO-02**: Object finder allows selecting a target from a curated list; guide arrow points toward it
-- [ ] **INFO-03**: Rise/set times displayed for selected objects (planets, Sun, Moon)
-- [ ] **INFO-04**: Tonight's highlights shown at app launch (2-3 notable visible objects)
+- [x] **INFO-02**: Object finder allows selecting a target from a curated list; guide arrow points toward it
+- [x] **INFO-03**: Rise/set times displayed for selected objects (planets, Sun, Moon)
+- [x] **INFO-04**: Tonight's highlights shown at app launch (2-3 notable visible objects)
 - [x] **INFO-05**: Auto-highlight nearest bright object to FOV center with extra emphasis/label
 
 ## v2 Requirements
@@ -72,7 +72,7 @@ Deferred to future release. Tracked but not in current roadmap.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | SKY-01 | Phase 4: Live Star Field Tracking | Complete |
-| SKY-02 | Phase 1: Canvas Pipeline and Hardware Validation | Pending |
+| SKY-02 | Phase 1: Canvas Pipeline and Hardware Validation | Complete |
 | SKY-03 | Phase 6: Planets, Sun, and Moon | Complete |
 | SKY-04 | Phase 6: Planets, Sun, and Moon | Complete |
 | SKY-05 | Phase 7: Constellations and Star Labels | Complete |
@@ -88,9 +88,9 @@ Deferred to future release. Tracked but not in current roadmap.
 | INTR-02 | Phase 8: Interaction Modes | Complete |
 | INTR-03 | Phase 8: Interaction Modes | Complete |
 | INFO-01 | Phase 9: Moon Phase and Auto-Highlight | Complete |
-| INFO-02 | Phase 10: Object Finder and Tonight's Highlights | Pending |
-| INFO-03 | Phase 10: Object Finder and Tonight's Highlights | Pending |
-| INFO-04 | Phase 10: Object Finder and Tonight's Highlights | Pending |
+| INFO-02 | Phase 10: Object Finder and Tonight's Highlights | Complete |
+| INFO-03 | Phase 10: Object Finder and Tonight's Highlights | Complete |
+| INFO-04 | Phase 10: Object Finder and Tonight's Highlights | Complete |
 | INFO-05 | Phase 9: Moon Phase and Auto-Highlight | Complete |
 
 **Coverage:**

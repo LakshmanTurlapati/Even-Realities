@@ -21,7 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7: Constellations and Star Labels** - Draw constellation line patterns, label constellation names, and label bright named stars
 - [x] **Phase 8: Interaction Modes** - Add temple tap layer toggling, scroll-based magnitude adjustment, and cardinal direction markers
 - [x] **Phase 9: Moon Phase and Auto-Highlight** - Show moon phase information and auto-highlight the nearest bright object to the user's gaze center
-- [ ] **Phase 10: Object Finder and Tonight's Highlights** - Object finder with guide arrow, rise/set times for celestial objects, and a launch-time highlights summary
+- [x] **Phase 10: Object Finder and Tonight's Highlights** - Object finder with guide arrow, rise/set times for celestial objects, and a launch-time highlights summary (completed 2026-06-27)
 
 ## Phase Details
 
@@ -182,13 +182,13 @@ Plans:
   2. A guide arrow points the user toward the selected target when it is outside the current FOV
   3. Rise and set times are displayed for planets, Sun, and Moon
   4. At app launch, 2-3 notable visible objects are shown as "tonight's highlights"
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 Plans:
 **Wave 1**
 - [x] 10-01-PLAN.md -- Finder target, guide arrow, rise/set, and tonight highlight helpers
 
 **Wave 2**
-- [ ] 10-02-PLAN.md -- Phone selector, guide arrow rendering, rise/set HUD, and launch highlights wiring
+- [x] 10-02-PLAN.md -- Phone selector, guide arrow rendering, rise/set HUD, and launch highlights wiring
 **UI hint**: yes
 
 ## Progress
@@ -208,4 +208,4 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 7. Constellations and Star Labels | 2/2 | Complete | 2026-06-27 |
 | 8. Interaction Modes | 2/2 | Complete | 2026-06-27 |
 | 9. Moon Phase and Auto-Highlight | 2/2 | Complete | 2026-06-27 |
-| 10. Object Finder and Tonight's Highlights | 1/2 | In Progress | - |
+| 10. Object Finder and Tonight's Highlights | 2/2 | Complete    | 2026-06-27 |
