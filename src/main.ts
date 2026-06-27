@@ -30,7 +30,8 @@ import {
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk'
 import { Observer } from 'astronomy-engine'
 import { loadCatalog, computeStarPositions, projectToViewport } from './stars'
-import { renderStarField, splitToTiles, tileToBytes } from './renderer'
+import { renderStarField, renderSolarSystemObjects, splitToTiles, tileToBytes } from './renderer'
+import { computeSolarSystemPositions } from './planets'
 import { starRadius } from './types'
 import type { RenderedStar, TileConfig } from './types'
 import {
@@ -376,8 +377,12 @@ async function startPipeline(): Promise<void> {
   const catalog = loadCatalog()
   const time = new Date()
   let visibleStars = computeStarPositions(catalog, observer, time)
+  let solarSystemPositions = computeSolarSystemPositions(observer, time)
   console.log(
     `Computed positions for ${visibleStars.length} visible stars out of ${catalog.length} catalog entries`,
+  )
+  console.log(
+    `Computed positions for ${solarSystemPositions.length} solar system objects above horizon`,
   )
 
   // ── Step 6: Project and render ─────────────────────────────────────────
@@ -407,7 +412,18 @@ async function startPipeline(): Promise<void> {
   }
 
   renderStarField(ctx, renderedStars, CANVAS_W, CANVAS_H)
-  console.log(`Rendered ${renderedStars.length} stars on ${CANVAS_W}x${CANVAS_H} canvas`)
+
+  // Project and render solar system objects on top of stars
+  const projectedPlanets = solarSystemPositions
+    .map((pos) => {
+      const projected = projectToViewport(pos.azimuth, pos.altitude, currentHeading, currentPitch, CANVAS_W, CANVAS_H)
+      if (!projected) return null
+      return { x: projected.x, y: projected.y, radius: pos.radius, symbol: pos.symbol, name: pos.body }
+    })
+    .filter((p): p is NonNullable<typeof p> => p !== null)
+  renderSolarSystemObjects(ctx, projectedPlanets)
+
+  console.log(`Rendered ${renderedStars.length} stars and ${projectedPlanets.length} solar system objects on ${CANVAS_W}x${CANVAS_H} canvas`)
 
   // ── Step 7: Push to display ────────────────────────────────────────────
   if (bridge) {
@@ -494,7 +510,9 @@ async function startPipeline(): Promise<void> {
   // to account for Earth rotation and observer time change.
   const SKY_RECOMPUTE_MS = 1000
   const recomputeTimer = setInterval(() => {
-    visibleStars = computeStarPositions(catalog, observer, new Date())
+    const now = new Date()
+    visibleStars = computeStarPositions(catalog, observer, now)
+    solarSystemPositions = computeSolarSystemPositions(observer, now)
     triggerRender()
   }, SKY_RECOMPUTE_MS)
 
@@ -536,8 +554,25 @@ async function startPipeline(): Promise<void> {
           }
         }
 
-        // Re-render canvas
+        // Project solar system objects through viewport
+        const updatedPlanets = solarSystemPositions
+          .map((pos) => {
+            const projected = projectToViewport(
+              pos.azimuth,
+              pos.altitude,
+              currentHeading,
+              currentPitch,
+              CANVAS_W,
+              CANVAS_H,
+            )
+            if (!projected) return null
+            return { x: projected.x, y: projected.y, radius: pos.radius, symbol: pos.symbol, name: pos.body }
+          })
+          .filter((p): p is NonNullable<typeof p> => p !== null)
+
+        // Re-render canvas with stars then solar system objects on top
         renderStarField(ctx, updatedStars, CANVAS_W, CANVAS_H)
+        renderSolarSystemObjects(ctx, updatedPlanets)
 
         // Push tiles sequentially (reuse Phase 1 tile pipeline)
         if (sensorBridge) {
@@ -715,7 +750,7 @@ async function startPipeline(): Promise<void> {
   }
 
   console.log(
-    `Phase 5 pipeline complete. Live tracking active with compass offset: ${compassOffset} degrees.`,
+    `Phase 6 pipeline complete. Live tracking active with compass offset: ${compassOffset} degrees.`,
   )
 }
 

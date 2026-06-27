@@ -8,6 +8,69 @@
 
 import type { RenderedStar, TileConfig } from './types'
 
+/** A solar system object projected onto the canvas for rendering. */
+export interface RenderedSolarSystemObject {
+  /** Canvas pixel x coordinate */
+  x: number
+  /** Canvas pixel y coordinate */
+  y: number
+  /** Dot radius in pixels */
+  radius: number
+  /** Symbol type: 'filled' circle or 'open' (stroked) circle */
+  symbol: 'filled' | 'open'
+  /** Display name for the label */
+  name: string
+}
+
+/**
+ * Render solar system objects (planets, Sun, Moon) on top of the existing star field.
+ *
+ * Draws each object as a green dot (filled or open circle) with a text label.
+ * This function draws ON TOP of whatever is already on the canvas -- it does NOT
+ * clear the canvas. Call after renderStarField().
+ *
+ * Labels are positioned to the right of the dot by default, but shift to the left
+ * if the label would extend past the right edge of the canvas.
+ *
+ * @param ctx - 2D rendering context (same as used for renderStarField)
+ * @param objects - Array of projected solar system objects with pixel positions
+ */
+export function renderSolarSystemObjects(
+  ctx: CanvasRenderingContext2D,
+  objects: RenderedSolarSystemObject[],
+): void {
+  ctx.font = '10px monospace'
+
+  for (const obj of objects) {
+    ctx.beginPath()
+    ctx.arc(obj.x, obj.y, obj.radius, 0, Math.PI * 2)
+
+    if (obj.symbol === 'filled') {
+      ctx.fillStyle = '#00ff00'
+      ctx.fill()
+    } else {
+      // Open circle (stroked) for the Sun
+      ctx.strokeStyle = '#00ff00'
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+    }
+
+    // Label positioning: right of dot by default, left if it would overflow
+    ctx.fillStyle = '#00ff00'
+    const labelWidth = obj.name.length * 6
+    const rightX = obj.x + obj.radius + 4
+    const leftX = obj.x - obj.radius - 4 - labelWidth
+    const labelY = obj.y - 4
+
+    if (rightX + labelWidth > 576) {
+      // Would overflow right edge -- draw label to the left
+      ctx.fillText(obj.name, leftX, labelY)
+    } else {
+      ctx.fillText(obj.name, rightX, labelY)
+    }
+  }
+}
+
 /** A computed tile region with source coordinates and container ID. */
 export interface TileRegion {
   col: number

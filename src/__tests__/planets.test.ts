@@ -8,7 +8,6 @@
 import { describe, it, expect } from 'vitest'
 import { Observer } from 'astronomy-engine'
 import { computeSolarSystemPositions, SOLAR_SYSTEM_BODIES } from '../planets'
-import type { SolarSystemPosition } from '../types'
 
 // Fixed observer and time for deterministic tests
 const observer = new Observer(37.7749, -122.4194, 0) // San Francisco
