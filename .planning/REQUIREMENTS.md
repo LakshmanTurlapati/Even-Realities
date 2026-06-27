@@ -34,11 +34,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Information
 
-- [ ] **INFO-01**: Moon phase indicator shows current phase name and percentage (e.g., "Waxing Gibbous 86%")
+- [x] **INFO-01**: Moon phase indicator shows current phase name and percentage (e.g., "Waxing Gibbous 86%")
 - [ ] **INFO-02**: Object finder allows selecting a target from a curated list; guide arrow points toward it
 - [ ] **INFO-03**: Rise/set times displayed for selected objects (planets, Sun, Moon)
 - [ ] **INFO-04**: Tonight's highlights shown at app launch (2-3 notable visible objects)
-- [ ] **INFO-05**: Auto-highlight nearest bright object to FOV center with extra emphasis/label
+- [x] **INFO-05**: Auto-highlight nearest bright object to FOV center with extra emphasis/label
 
 ## v2 Requirements
 
@@ -87,11 +87,11 @@ Deferred to future release. Tracked but not in current roadmap.
 | INTR-01 | Phase 8: Interaction Modes | Complete |
 | INTR-02 | Phase 8: Interaction Modes | Complete |
 | INTR-03 | Phase 8: Interaction Modes | Complete |
-| INFO-01 | Phase 9: Moon Phase and Auto-Highlight | Pending |
+| INFO-01 | Phase 9: Moon Phase and Auto-Highlight | Complete |
 | INFO-02 | Phase 10: Object Finder and Tonight's Highlights | Pending |
 | INFO-03 | Phase 10: Object Finder and Tonight's Highlights | Pending |
 | INFO-04 | Phase 10: Object Finder and Tonight's Highlights | Pending |
-| INFO-05 | Phase 9: Moon Phase and Auto-Highlight | Pending |
+| INFO-05 | Phase 9: Moon Phase and Auto-Highlight | Complete |
 
 **Coverage:**
 - v1 requirements: 21 total

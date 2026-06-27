@@ -20,7 +20,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 6: Planets, Sun, and Moon** - Compute and render solar system objects (5 planets, Sun, Moon) with correct positions and labels
 - [x] **Phase 7: Constellations and Star Labels** - Draw constellation line patterns, label constellation names, and label bright named stars
 - [x] **Phase 8: Interaction Modes** - Add temple tap layer toggling, scroll-based magnitude adjustment, and cardinal direction markers
-- [ ] **Phase 9: Moon Phase and Auto-Highlight** - Show moon phase information and auto-highlight the nearest bright object to the user's gaze center
+- [x] **Phase 9: Moon Phase and Auto-Highlight** - Show moon phase information and auto-highlight the nearest bright object to the user's gaze center
 - [ ] **Phase 10: Object Finder and Tonight's Highlights** - Object finder with guide arrow, rise/set times for celestial objects, and a launch-time highlights summary
 
 ## Phase Details
@@ -163,13 +163,13 @@ Plans:
   1. Moon phase name and illumination percentage are displayed (e.g., "Waxing Gibbous 86%")
   2. The bright object nearest to the FOV center is automatically emphasized with extra visual weight and its label
   3. Auto-highlight updates as the user pans across the sky (different objects highlight as gaze moves)
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 Plans:
 **Wave 1**
 - [x] 09-01-PLAN.md -- Moon phase and highlight selection pure helpers
 
 **Wave 2**
-- [ ] 09-02-PLAN.md -- Canvas moon HUD, highlight renderer, and live render-loop wiring
+- [x] 09-02-PLAN.md -- Canvas moon HUD, highlight renderer, and live render-loop wiring
 **UI hint**: yes
 
 ### Phase 10: Object Finder and Tonight's Highlights
@@ -201,5 +201,5 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 6. Planets, Sun, and Moon | 1/1 | Complete | 2026-06-27 |
 | 7. Constellations and Star Labels | 2/2 | Complete | 2026-06-27 |
 | 8. Interaction Modes | 2/2 | Complete | 2026-06-27 |
-| 9. Moon Phase and Auto-Highlight | 1/2 | In Progress | - |
+| 9. Moon Phase and Auto-Highlight | 2/2 | Complete | 2026-06-27 |
 | 10. Object Finder and Tonight's Highlights | 0/0 | Not started | - |
