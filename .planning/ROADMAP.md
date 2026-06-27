@@ -163,7 +163,13 @@ Plans:
   1. Moon phase name and illumination percentage are displayed (e.g., "Waxing Gibbous 86%")
   2. The bright object nearest to the FOV center is automatically emphasized with extra visual weight and its label
   3. Auto-highlight updates as the user pans across the sky (different objects highlight as gaze moves)
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+**Wave 1**
+- [ ] 09-01-PLAN.md -- Moon phase and highlight selection pure helpers
+
+**Wave 2**
+- [ ] 09-02-PLAN.md -- Canvas moon HUD, highlight renderer, and live render-loop wiring
 **UI hint**: yes
 
 ### Phase 10: Object Finder and Tonight's Highlights
@@ -194,6 +200,6 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 5. Compass Calibration Wizard | 1/1 | Complete | 2026-06-27 |
 | 6. Planets, Sun, and Moon | 1/1 | Complete | 2026-06-27 |
 | 7. Constellations and Star Labels | 2/2 | Complete | 2026-06-27 |
-| 8. Interaction Modes | 0/2 | Planned | - |
-| 9. Moon Phase and Auto-Highlight | 0/0 | Not started | - |
+| 8. Interaction Modes | 2/2 | Complete | 2026-06-27 |
+| 9. Moon Phase and Auto-Highlight | 0/2 | Planned | - |
 | 10. Object Finder and Tonight's Highlights | 0/0 | Not started | - |
