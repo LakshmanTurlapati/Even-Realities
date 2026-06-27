@@ -6,6 +6,11 @@
  * and converts tiles to PNG byte arrays for pushing to the G2 display.
  */
 
+import type {
+  ConstellationCentroid,
+  ConstellationSegment,
+  NamedStarLabel,
+} from './constellations'
 import type { RenderedStar, TileConfig } from './types'
 
 /** A solar system object projected onto the canvas for rendering. */
@@ -20,6 +25,78 @@ export interface RenderedSolarSystemObject {
   symbol: 'filled' | 'open'
   /** Display name for the label */
   name: string
+}
+
+/**
+ * Render constellation line segments on top of the current canvas contents.
+ *
+ * This function does not clear the canvas. Callers should draw these after the
+ * black background and before the final star-dot pass so dots sit above lines.
+ */
+export function renderConstellationLines(
+  ctx: CanvasRenderingContext2D,
+  segments: ConstellationSegment[],
+): void {
+  ctx.strokeStyle = '#00ff00'
+  ctx.lineWidth = 1
+  ctx.globalAlpha = 0.4
+
+  for (const segment of segments) {
+    ctx.beginPath()
+    ctx.moveTo(segment.x1, segment.y1)
+    ctx.lineTo(segment.x2, segment.y2)
+    ctx.stroke()
+  }
+
+  ctx.globalAlpha = 1.0
+}
+
+/**
+ * Render constellation names at their computed visible pattern centroids.
+ *
+ * This function does not clear the canvas and should be called after stars and
+ * solar system objects have been drawn.
+ */
+export function renderConstellationLabels(
+  ctx: CanvasRenderingContext2D,
+  centroids: ConstellationCentroid[],
+): void {
+  ctx.font = '9px monospace'
+  ctx.fillStyle = '#00ff00'
+  ctx.globalAlpha = 0.7
+
+  for (const centroid of centroids) {
+    ctx.fillText(centroid.name, centroid.x, centroid.y)
+  }
+
+  ctx.globalAlpha = 1.0
+}
+
+/**
+ * Render proper-name labels for bright catalog stars.
+ *
+ * Labels are placed right/up from the star by default, then shifted left when
+ * they would overflow the 576px canvas right edge.
+ */
+export function renderStarLabels(
+  ctx: CanvasRenderingContext2D,
+  namedStars: NamedStarLabel[],
+): void {
+  ctx.font = '8px monospace'
+  ctx.fillStyle = '#00ff00'
+
+  for (const star of namedStars) {
+    const labelWidth = star.name.length * 5
+    const rightX = star.x + 8
+    const leftX = star.x - 8 - labelWidth
+    const labelY = star.y - 2
+
+    if (rightX + labelWidth > 576) {
+      ctx.fillText(star.name, leftX, labelY)
+    } else {
+      ctx.fillText(star.name, rightX, labelY)
+    }
+  }
 }
 
 /**
