@@ -87,7 +87,7 @@ Plans:
 **Plans:** 1 plan
 Plans:
 **Wave 1**
-- [ ] 04-01-PLAN.md -- FOV-based viewport projection (TDD) and 1Hz recomputation loop wiring
+- [x] 04-01-PLAN.md -- FOV-based viewport projection (TDD) and 1Hz recomputation loop wiring
 
 ### Phase 5: Compass Calibration Wizard
 **Goal**: User can calibrate the phone-to-glasses compass offset so that azimuth accuracy is reliable for their carrying position

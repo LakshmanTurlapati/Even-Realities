@@ -9,7 +9,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Sky Rendering
 
-- [ ] **SKY-01**: User sees a real-time star field on the G2 display matching their current look direction
+- [x] **SKY-01**: User sees a real-time star field on the G2 display matching their current look direction
 - [ ] **SKY-02**: Stars are displayed as dots sized proportionally to their visual magnitude (brighter = larger)
 - [ ] **SKY-03**: Planets (Mercury, Venus, Mars, Jupiter, Saturn) are displayed and labeled on the star field
 - [ ] **SKY-04**: Sun and Moon are displayed and labeled with correct positions
@@ -23,7 +23,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **SENS-02**: Phone DeviceOrientationEvent provides compass heading (azimuth) for body facing direction
 - [x] **SENS-03**: Sensor fusion combines G2 pitch + phone compass into a unified look direction
 - [x] **SENS-04**: GPS position acquired via bridge.location() for accurate sky computation
-- [ ] **SENS-05**: Smooth head tracking with deadband filtering prevents jittery display updates
+- [x] **SENS-05**: Smooth head tracking with deadband filtering prevents jittery display updates
 - [ ] **SENS-06**: Calibration wizard guides user through phone-to-glasses compass alignment ("face north, tap to confirm")
 
 ### Interaction
@@ -71,7 +71,7 @@ Deferred to future release. Tracked but not in current roadmap.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SKY-01 | Phase 4: Live Star Field Tracking | Pending |
+| SKY-01 | Phase 4: Live Star Field Tracking | Complete |
 | SKY-02 | Phase 1: Canvas Pipeline and Hardware Validation | Pending |
 | SKY-03 | Phase 6: Planets, Sun, and Moon | Pending |
 | SKY-04 | Phase 6: Planets, Sun, and Moon | Pending |
@@ -82,7 +82,7 @@ Deferred to future release. Tracked but not in current roadmap.
 | SENS-02 | Phase 3: Compass, GPS, and Sensor Fusion | Complete |
 | SENS-03 | Phase 3: Compass, GPS, and Sensor Fusion | Complete |
 | SENS-04 | Phase 3: Compass, GPS, and Sensor Fusion | Complete |
-| SENS-05 | Phase 4: Live Star Field Tracking | Pending |
+| SENS-05 | Phase 4: Live Star Field Tracking | Complete |
 | SENS-06 | Phase 5: Compass Calibration Wizard | Pending |
 | INTR-01 | Phase 8: Interaction Modes | Pending |
 | INTR-02 | Phase 8: Interaction Modes | Pending |
