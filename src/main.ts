@@ -30,8 +30,22 @@ import {
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk'
 import { Observer } from 'astronomy-engine'
 import { loadCatalog, computeStarPositions, projectToViewport } from './stars'
-import { renderStarField, renderSolarSystemObjects, splitToTiles, tileToBytes } from './renderer'
+import {
+  renderConstellationLabels,
+  renderConstellationLines,
+  renderStarField,
+  renderStarLabels,
+  renderSolarSystemObjects,
+  splitToTiles,
+  tileToBytes,
+} from './renderer'
 import { computeSolarSystemPositions } from './planets'
+import {
+  computeConstellationCentroids,
+  getNamedStars,
+  getVisibleSegments,
+  loadConstellations,
+} from './constellations'
 import { starRadius } from './types'
 import type { RenderedStar, TileConfig } from './types'
 import {
@@ -375,6 +389,14 @@ async function startPipeline(): Promise<void> {
 
   // ── Step 5: Compute star positions ─────────────────────────────────────
   const catalog = loadCatalog()
+  const constellationData = loadConstellations()
+  const totalConstellationSegments = Object.values(constellationData.lines)
+    .reduce((total, pairs) => total + pairs.length, 0)
+  console.log(
+    `Loaded ${Object.keys(constellationData.names).length} constellations ` +
+    `with ${totalConstellationSegments} total line segments`,
+  )
+
   const time = new Date()
   let visibleStars = computeStarPositions(catalog, observer, time)
   let solarSystemPositions = computeSolarSystemPositions(observer, time)
@@ -397,6 +419,15 @@ async function startPipeline(): Promise<void> {
   const CANVAS_W = 576
   const CANVAS_H = 288
 
+  function renderStarDots(ctx: CanvasRenderingContext2D, stars: RenderedStar[]): void {
+    ctx.fillStyle = '#00ff00'
+    for (const star of stars) {
+      ctx.beginPath()
+      ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+
   const renderedStars: RenderedStar[] = []
   for (const pos of visibleStars) {
     const projected = projectToViewport(pos.azimuth, pos.altitude, currentHeading, currentPitch, CANVAS_W, CANVAS_H)
@@ -412,6 +443,16 @@ async function startPipeline(): Promise<void> {
   }
 
   renderStarField(ctx, renderedStars, CANVAS_W, CANVAS_H)
+  const constellationSegments = getVisibleSegments(
+    constellationData.lines,
+    visibleStars,
+    currentHeading,
+    currentPitch,
+    CANVAS_W,
+    CANVAS_H,
+  )
+  renderConstellationLines(ctx, constellationSegments)
+  renderStarDots(ctx, renderedStars)
 
   // Project and render solar system objects on top of stars
   const projectedPlanets = solarSystemPositions
@@ -422,8 +463,23 @@ async function startPipeline(): Promise<void> {
     })
     .filter((p): p is NonNullable<typeof p> => p !== null)
   renderSolarSystemObjects(ctx, projectedPlanets)
+  const constellationCentroids = computeConstellationCentroids(
+    constellationData.lines,
+    constellationData.names,
+    visibleStars,
+    currentHeading,
+    currentPitch,
+    CANVAS_W,
+    CANVAS_H,
+  )
+  renderConstellationLabels(ctx, constellationCentroids)
+  renderStarLabels(ctx, getNamedStars(renderedStars))
 
-  console.log(`Rendered ${renderedStars.length} stars and ${projectedPlanets.length} solar system objects on ${CANVAS_W}x${CANVAS_H} canvas`)
+  console.log(
+    `Rendered ${renderedStars.length} stars, ${constellationSegments.length} ` +
+    `constellation segments, ${constellationCentroids.length} constellation labels, ` +
+    `and ${projectedPlanets.length} solar system objects on ${CANVAS_W}x${CANVAS_H} canvas`,
+  )
 
   // ── Step 7: Push to display ────────────────────────────────────────────
   if (bridge) {
@@ -570,9 +626,30 @@ async function startPipeline(): Promise<void> {
           })
           .filter((p): p is NonNullable<typeof p> => p !== null)
 
-        // Re-render canvas with stars then solar system objects on top
+        // Re-render canvas with constellations under dots, then labels on top.
         renderStarField(ctx, updatedStars, CANVAS_W, CANVAS_H)
+        const updatedConstellationSegments = getVisibleSegments(
+          constellationData.lines,
+          visibleStars,
+          currentHeading,
+          currentPitch,
+          CANVAS_W,
+          CANVAS_H,
+        )
+        renderConstellationLines(ctx, updatedConstellationSegments)
+        renderStarDots(ctx, updatedStars)
         renderSolarSystemObjects(ctx, updatedPlanets)
+        const updatedConstellationCentroids = computeConstellationCentroids(
+          constellationData.lines,
+          constellationData.names,
+          visibleStars,
+          currentHeading,
+          currentPitch,
+          CANVAS_W,
+          CANVAS_H,
+        )
+        renderConstellationLabels(ctx, updatedConstellationCentroids)
+        renderStarLabels(ctx, getNamedStars(updatedStars))
 
         // Push tiles sequentially (reuse Phase 1 tile pipeline)
         if (sensorBridge) {
@@ -750,7 +827,7 @@ async function startPipeline(): Promise<void> {
   }
 
   console.log(
-    `Phase 6 pipeline complete. Live tracking active with compass offset: ${compassOffset} degrees.`,
+    `Phase 7 pipeline complete. Live tracking with constellations, star labels, compass offset: ${compassOffset} degrees.`,
   )
 }
 
