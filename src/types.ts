@@ -67,6 +67,20 @@ export interface ViewportBounds {
   altMax: number
 }
 
+/** A solar system object (planet, Sun, or Moon) with computed sky position. */
+export interface SolarSystemPosition {
+  /** Display name (e.g., "Mars", "Sun", "Moon") */
+  body: string
+  /** Altitude in degrees above horizon */
+  altitude: number
+  /** Azimuth in degrees (0-360, 0=north, clockwise) */
+  azimuth: number
+  /** Canvas dot radius: 4 for planets, 5 for Moon, 6 for Sun */
+  radius: number
+  /** Symbol type: 'filled' for planets/Moon, 'open' for Sun */
+  symbol: 'filled' | 'open'
+}
+
 /**
  * Compute the canvas dot radius for a star based on its visual magnitude.
  *
