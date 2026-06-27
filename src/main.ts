@@ -41,11 +41,23 @@ import {
   applyDeadband,
 } from './sensors'
 import type { PitchState, DeadbandFilter, DeadbandState, CompassEvent } from './sensors'
+import {
+  computeCompassOffset,
+  applyCompassOffset,
+  saveCalibration,
+  loadCalibration,
+} from './calibration'
+
+// Module-level compass calibration offset applied to all heading readings.
+let compassOffset = 0
 
 async function main(): Promise<void> {
   // ── iOS permission flow via Start button ──────────────────────────────
   const startBtn = document.getElementById('start-btn') as HTMLButtonElement | null
   const statusText = document.getElementById('status-text') as HTMLSpanElement | null
+  const calibrationScreen = document.getElementById('calibration-screen') as HTMLDivElement | null
+  const calibrationHeadingDisplay = document.getElementById('calibration-heading-display') as HTMLParagraphElement | null
+  const skipCalibrationBtn = document.getElementById('skip-calibration-btn') as HTMLButtonElement | null
 
   if (startBtn) {
     startBtn.addEventListener('click', async () => {
@@ -73,13 +85,111 @@ async function main(): Promise<void> {
         }
       }
 
-      // Hide button, show status
+      // Hide start button
       startBtn.classList.add('hidden')
-      if (statusText) {
-        statusText.classList.remove('hidden')
+
+      // Check for saved calibration
+      const savedOffset = loadCalibration()
+      if (savedOffset !== null) {
+        compassOffset = savedOffset
+        console.log(`Loaded saved calibration offset: ${compassOffset} degrees`)
+        if (statusText) statusText.classList.remove('hidden')
+        await startPipeline()
+        return
       }
 
-      // Start the pipeline
+      // ── Calibration flow ────────────────────────────────────────────────
+      // Initialize bridge early to check if glasses are connected
+      let calibrationBridge: EvenAppBridge | null = null
+      try {
+        calibrationBridge = await waitForEvenAppBridge()
+      } catch {
+        calibrationBridge = null
+      }
+
+      // No bridge (simulator/no glasses) -- skip calibration
+      if (!calibrationBridge) {
+        console.log('No bridge available, skipping calibration')
+        if (statusText) statusText.classList.remove('hidden')
+        await startPipeline()
+        return
+      }
+
+      // Show calibration screen
+      if (calibrationScreen) calibrationScreen.classList.remove('hidden')
+
+      // Track latest heading from compass for calibration
+      let latestHeading: number | null = null
+
+      // Temporary compass handler for live heading display during calibration
+      const calibrationCompassHandler = (event: Event): void => {
+        const heading = extractCompassHeading(event as unknown as CompassEvent)
+        if (heading === null) return
+        latestHeading = heading
+        if (calibrationHeadingDisplay) {
+          calibrationHeadingDisplay.textContent = `Current heading: ${Math.round(heading)} deg`
+        }
+      }
+
+      // Track absolute availability for calibration listeners
+      let calibrationAbsoluteAvailable = false
+
+      const calibrationAbsoluteHandler = (event: Event): void => {
+        calibrationAbsoluteAvailable = true
+        calibrationCompassHandler(event)
+      }
+
+      const calibrationOrientationHandler = (event: Event): void => {
+        if (calibrationAbsoluteAvailable) return
+        calibrationCompassHandler(event)
+      }
+
+      // Start temporary compass listeners
+      window.addEventListener('deviceorientationabsolute', calibrationAbsoluteHandler)
+      window.addEventListener('deviceorientation', calibrationOrientationHandler)
+
+      // Helper to clean up calibration UI and listeners
+      const cleanupCalibration = (): void => {
+        window.removeEventListener('deviceorientationabsolute', calibrationAbsoluteHandler)
+        window.removeEventListener('deviceorientation', calibrationOrientationHandler)
+        if (calibrationScreen) calibrationScreen.classList.add('hidden')
+        if (statusText) statusText.classList.remove('hidden')
+      }
+
+      // Wait for glasses tap (CLICK_EVENT) to confirm calibration
+      const calibrationPromise = new Promise<void>((resolve) => {
+        // Skip button handler
+        if (skipCalibrationBtn) {
+          skipCalibrationBtn.addEventListener('click', () => {
+            compassOffset = 0
+            console.log('Calibration skipped.')
+            cleanupCalibration()
+            resolve()
+          })
+        }
+
+        // Glasses tap handler
+        calibrationBridge!.onEvenHubEvent((event) => {
+          const sysType = event.sysEvent?.eventType ?? null
+          const textType = event.textEvent?.eventType ?? null
+
+          if (
+            sysType === OsEventTypeList.CLICK_EVENT ||
+            textType === OsEventTypeList.CLICK_EVENT
+          ) {
+            if (latestHeading !== null) {
+              const offset = computeCompassOffset(0, latestHeading)
+              saveCalibration(offset)
+              compassOffset = offset
+              console.log(`Calibration complete: offset = ${offset} degrees`)
+              cleanupCalibration()
+              resolve()
+            }
+          }
+        })
+      })
+
+      await calibrationPromise
       await startPipeline()
     })
   } else {
@@ -527,8 +637,9 @@ async function startPipeline(): Promise<void> {
   let compassLoggedSource = false
 
   const compassHandler = (event: Event): void => {
-    const heading = extractCompassHeading(event as unknown as CompassEvent)
-    if (heading === null) return
+    const rawHeading = extractCompassHeading(event as unknown as CompassEvent)
+    if (rawHeading === null) return
+    const heading = applyCompassOffset(rawHeading, compassOffset)
 
     // Log compass source on first valid reading
     if (!compassLoggedSource) {
@@ -604,7 +715,7 @@ async function startPipeline(): Promise<void> {
   }
 
   console.log(
-    'Phase 4 pipeline complete. Live tracking active with 1Hz sky recomputation.',
+    `Phase 5 pipeline complete. Live tracking active with compass offset: ${compassOffset} degrees.`,
   )
 }
 

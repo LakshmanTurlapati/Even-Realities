@@ -47,11 +47,53 @@
       .hidden {
         display: none;
       }
+      #calibration-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        max-width: 320px;
+      }
+      #calibration-screen h2 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+      }
+      #calibration-screen p {
+        margin: 0;
+        line-height: 1.5;
+      }
+      #calibration-heading-display {
+        font-size: 24px;
+        color: #4CAF50;
+        font-weight: 700;
+      }
+      #calibration-screen .tip {
+        font-size: 12px;
+        color: #999;
+      }
+      #skip-calibration-btn {
+        background: none;
+        border: none;
+        color: #999;
+        font-size: 13px;
+        text-decoration: underline;
+        cursor: pointer;
+        padding: 4px 8px;
+        -webkit-tap-highlight-color: transparent;
+      }
     </style>
   </head>
   <body>
     <div id="app">
       <button id="start-btn">Start Stargazer</button>
+      <div id="calibration-screen" class="hidden">
+        <h2>Compass Calibration</h2>
+        <p id="calibration-instruction">Face North and tap the glasses temple to confirm.</p>
+        <p id="calibration-heading-display">Current heading: -- deg</p>
+        <p class="tip">Tip: Use a compass app or find Polaris to identify north.</p>
+        <button id="skip-calibration-btn">Skip</button>
+      </div>
       <span id="status-text" class="hidden">Stargazer is running. Check the glasses display.</span>
     </div>
     <canvas id="starfield" width="576" height="288"></canvas>
