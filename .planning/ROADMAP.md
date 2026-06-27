@@ -146,7 +146,12 @@ Plans:
   2. Scroll up/down adjusts the star magnitude limit (more stars / fewer stars visible)
   3. Cardinal direction markers (N/S/E/W) appear at the appropriate screen edges based on current heading
   4. Current display mode and magnitude limit are visually indicated to the user
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+**Wave 1**
+- [ ] 08-01-PLAN.md -- Interaction state helpers for mode cycling, magnitude filtering, HUD labels, and cardinal marker projection
+**Wave 2**
+- [ ] 08-02-PLAN.md -- Canvas HUD/cardinal renderers and Even Hub tap/scroll wiring in the live render loop
 **UI hint**: yes
 
 ### Phase 9: Moon Phase and Auto-Highlight
@@ -189,6 +194,6 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 5. Compass Calibration Wizard | 1/1 | Complete | 2026-06-27 |
 | 6. Planets, Sun, and Moon | 1/1 | Complete | 2026-06-27 |
 | 7. Constellations and Star Labels | 2/2 | Complete | 2026-06-27 |
-| 8. Interaction Modes | 0/0 | Not started | - |
+| 8. Interaction Modes | 0/2 | Planned | - |
 | 9. Moon Phase and Auto-Highlight | 0/0 | Not started | - |
 | 10. Object Finder and Tonight's Highlights | 0/0 | Not started | - |
