@@ -47,6 +47,14 @@ export interface TileConfig {
   containerIdStart: number
 }
 
+/** Fused look direction from compass heading and IMU pitch. */
+export interface LookDirection {
+  /** Compass azimuth in degrees (0-360, 0=north, clockwise) */
+  azimuth: number
+  /** Head pitch altitude in degrees (-90 to +90, positive = looking up) */
+  altitude: number
+}
+
 /** Viewport bounds in horizontal coordinates for filtering visible stars. */
 export interface ViewportBounds {
   /** Minimum azimuth in degrees */

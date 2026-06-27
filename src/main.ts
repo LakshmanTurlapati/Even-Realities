@@ -1,15 +1,17 @@
 /**
  * Stargazer -- Even Hub app entry point.
  *
- * Orchestrates the star field rendering pipeline with continuous IMU updates:
- * 1. Bridge initialization
- * 2. Experimental single-container attempt (576x288), fallback to 2x2 tiles
- * 3. GPS location (with San Francisco fallback)
- * 4. IMU streaming and continuous viewport updates
- * 5. Star position computation
- * 6. Canvas rendering (initial static frame)
- * 7. Display push (single or tiled)
- * 8. Event handling (double-tap exit, IMU cleanup)
+ * Orchestrates the star field rendering pipeline with continuous sensor updates:
+ * 1. iOS DeviceOrientationEvent permission via "Start Stargazer" button
+ * 2. Bridge initialization
+ * 3. Experimental single-container attempt (576x288), fallback to 2x2 tiles
+ * 4. GPS location (with San Francisco fallback)
+ * 5. Star position computation and initial render
+ * 6. Display push (single or tiled)
+ * 7. IMU streaming for head pitch (vertical viewport)
+ * 8. Compass heading for azimuth (horizontal viewport)
+ * 9. Shared triggerRender() for dual-axis viewport projection
+ * 10. Event handling (double-tap exit, IMU cleanup)
  */
 
 import {
@@ -30,10 +32,62 @@ import { loadCatalog, computeStarPositions, projectAllSky } from './stars'
 import { renderStarField, splitToTiles, tileToBytes } from './renderer'
 import { starRadius } from './types'
 import type { RenderedStar, TileConfig } from './types'
-import { computePitch, complementaryFilter, createDeadband } from './sensors'
-import type { PitchState, DeadbandFilter } from './sensors'
+import {
+  computePitch,
+  complementaryFilter,
+  createDeadband,
+  extractCompassHeading,
+  applyDeadband,
+} from './sensors'
+import type { PitchState, DeadbandFilter, DeadbandState, CompassEvent } from './sensors'
 
 async function main(): Promise<void> {
+  // ── iOS permission flow via Start button ──────────────────────────────
+  const startBtn = document.getElementById('start-btn') as HTMLButtonElement | null
+  const statusText = document.getElementById('status-text') as HTMLSpanElement | null
+
+  if (startBtn) {
+    startBtn.addEventListener('click', async () => {
+      // Request DeviceOrientationEvent permission on iOS 13+
+      const DOE = DeviceOrientationEvent as unknown as {
+        requestPermission?: () => Promise<string>
+      }
+      if (typeof DOE.requestPermission === 'function') {
+        try {
+          const permission = await DOE.requestPermission()
+          if (permission === 'granted') {
+            console.log('DeviceOrientationEvent permission granted (iOS)')
+          } else {
+            console.warn(
+              `DeviceOrientationEvent permission ${permission} (iOS). ` +
+              'Compass heading unavailable -- continuing with pitch-only mode.',
+            )
+          }
+        } catch (err) {
+          console.warn(
+            'DeviceOrientationEvent.requestPermission() failed:',
+            err instanceof Error ? err.message : err,
+            '-- continuing with pitch-only mode.',
+          )
+        }
+      }
+
+      // Hide button, show status
+      startBtn.classList.add('hidden')
+      if (statusText) {
+        statusText.classList.remove('hidden')
+      }
+
+      // Start the pipeline
+      await startPipeline()
+    })
+  } else {
+    // No button found (e.g., test environment) -- start directly
+    await startPipeline()
+  }
+}
+
+async function startPipeline(): Promise<void> {
   // ── Step 1: Bridge initialization ──────────────────────────────────────
   let bridge: EvenAppBridge | null = null
   try {
@@ -193,13 +247,19 @@ async function main(): Promise<void> {
 
   const observer = new Observer(latitude, longitude, elevation)
 
-  // ── Step 4: IMU streaming state ─────────────────────────────────────────
+  // ── Step 4: Sensor state ──────────────────────────────────────────────
   // Mutable state for the IMU-driven pitch pipeline.
-  // Initialized here so it is available to both the initial render and the
-  // continuous IMU event handler set up after the first frame push.
   let pitchState: PitchState | null = null
   let deadbandFilter: DeadbandFilter = { lastEmittedPitch: null }
   let renderInFlight = false
+
+  // Mutable state for compass heading pipeline.
+  let headingFilterState: PitchState | null = null
+  let headingDeadband: DeadbandState = { lastEmitted: null }
+
+  // Current sensor values for dual-axis viewport projection.
+  let currentPitch = 0
+  let currentHeading = 0
 
   // ── Step 5: Compute star positions ─────────────────────────────────────
   const catalog = loadCatalog()
@@ -211,11 +271,12 @@ async function main(): Promise<void> {
 
   // ── Step 6: Project and render ─────────────────────────────────────────
   const canvas = document.getElementById('starfield') as HTMLCanvasElement
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
+  const ctxOrNull = canvas.getContext('2d')
+  if (!ctxOrNull) {
     console.error('Cannot get 2D context from starfield canvas')
     return
   }
+  const ctx: CanvasRenderingContext2D = ctxOrNull
 
   const CANVAS_W = 576
   const CANVAS_H = 288
@@ -317,6 +378,114 @@ async function main(): Promise<void> {
     )
   }
 
+  // ── Shared triggerRender: dual-axis viewport projection ────────────────
+  // Re-projects stars using both currentHeading (horizontal) and
+  // currentPitch (vertical), re-renders canvas, and pushes tiles.
+  // Called when EITHER sensor passes its deadband threshold.
+  const sensorBridge = bridge
+
+  function triggerRender(): void {
+    if (renderInFlight) {
+      console.debug('Skipping render -- previous push still in flight')
+      return
+    }
+
+    renderInFlight = true
+
+    void (async () => {
+      try {
+        // Convert pitch to vertical viewport offset
+        // pitch=0 -> horizon centered, pitch=45 -> mid-sky centered
+        const pitchOffsetPx = (currentPitch / 90) * CANVAS_H
+
+        // Convert heading to horizontal viewport offset
+        // heading represents the center of the viewport
+        const headingOffsetPx = (currentHeading / 360) * CANVAS_W
+
+        const updatedStars: RenderedStar[] = []
+        for (const pos of visibleStars) {
+          const projected = projectAllSky(
+            pos.azimuth,
+            pos.altitude,
+            CANVAS_W,
+            CANVAS_H,
+          )
+          if (projected) {
+            // Shift x coordinate based on heading offset with wrapping
+            let adjustedX = projected.x - headingOffsetPx + CANVAS_W / 2
+            if (adjustedX < 0) adjustedX += CANVAS_W
+            if (adjustedX > CANVAS_W) adjustedX -= CANVAS_W
+
+            // Shift y coordinate based on pitch offset
+            const adjustedY =
+              projected.y + CANVAS_H / 2 - pitchOffsetPx
+
+            if (
+              adjustedX >= 0 &&
+              adjustedX <= CANVAS_W &&
+              adjustedY >= 0 &&
+              adjustedY <= CANVAS_H
+            ) {
+              updatedStars.push({
+                x: adjustedX,
+                y: adjustedY,
+                radius: starRadius(pos.star.vmag),
+                vmag: pos.star.vmag,
+                name: pos.star.name,
+              })
+            }
+          }
+        }
+
+        // Re-render canvas
+        renderStarField(ctx, updatedStars, CANVAS_W, CANVAS_H)
+
+        // Push tiles sequentially (reuse Phase 1 tile pipeline)
+        if (sensorBridge) {
+          if (!useSingleContainer) {
+            const tileConfig: TileConfig = {
+              width: 288,
+              height: 144,
+              cols: 2,
+              rows: 2,
+              containerIdStart: 2,
+            }
+            const tileCanvases = splitToTiles(canvas, tileConfig)
+            for (let i = 0; i < tileCanvases.length; i++) {
+              const bytes = await tileToBytes(tileCanvases[i])
+              const row = Math.floor(i / tileConfig.cols)
+              const col = i % tileConfig.cols
+              const containerID = tileConfig.containerIdStart + i
+              await sensorBridge.updateImageRawData(
+                new ImageRawDataUpdate({
+                  containerID,
+                  containerName: `tile-${col}-${row}`,
+                  imageData: bytes,
+                }),
+              )
+            }
+          } else {
+            const bytes = await tileToBytes(canvas)
+            await sensorBridge.updateImageRawData(
+              new ImageRawDataUpdate({
+                containerID: 2,
+                containerName: 'starfield-full',
+                imageData: bytes,
+              }),
+            )
+          }
+        }
+      } catch (err) {
+        console.error(
+          'Sensor render/push error:',
+          err instanceof Error ? err.message : err,
+        )
+      } finally {
+        renderInFlight = false
+      }
+    })()
+  }
+
   // ── Step 8: IMU streaming and continuous viewport updates ──────────────
   if (bridge) {
     const imuBridge = bridge
@@ -336,9 +505,12 @@ async function main(): Promise<void> {
       if (event.sysEvent?.eventType !== OsEventTypeList.IMU_DATA_REPORT) return
       if (!event.sysEvent.imuData) return
 
-      const { x, y, z } = event.sysEvent.imuData
+      const imuData = event.sysEvent.imuData
+      const x = imuData.x ?? NaN
+      const y = imuData.y ?? NaN
+      const z = imuData.z ?? NaN
 
-      // 1. Extract pitch (T-02-01: returns null for NaN/Infinity)
+      // 1. Extract pitch (T-02-01: returns null for NaN/Infinity/undefined)
       const rawPitch = computePitch(x, y, z)
       if (rawPitch === null) {
         console.warn('IMU data invalid (non-finite values). Skipping.')
@@ -353,97 +525,65 @@ async function main(): Promise<void> {
       deadbandFilter = dbResult.filter
       if (dbResult.passed === null) return // within deadband, no re-render
 
-      // 4. Guard against overlapping render cycles (T-02-02)
-      if (renderInFlight) {
-        console.debug('Skipping render -- previous push still in flight')
-        return
-      }
-
-      renderInFlight = true
-      const pitch = dbResult.passed
-
-      // 5. Re-project stars at the new pitch offset and push tiles
-      // Star positions (alt/az) are cached from the initial computation.
-      // Only the viewport projection changes with pitch.
-      void (async () => {
-        try {
-          // Convert pitch to viewport offset
-          // pitch=0 -> horizon centered, pitch=45 -> mid-sky centered
-          const pitchOffsetPx = (pitch / 90) * CANVAS_H
-
-          const updatedStars: RenderedStar[] = []
-          for (const pos of visibleStars) {
-            const projected = projectAllSky(
-              pos.azimuth,
-              pos.altitude,
-              CANVAS_W,
-              CANVAS_H,
-            )
-            if (projected) {
-              // Shift y coordinate based on pitch offset
-              const adjustedY =
-                projected.y + CANVAS_H / 2 - pitchOffsetPx
-              if (adjustedY >= 0 && adjustedY <= CANVAS_H) {
-                updatedStars.push({
-                  x: projected.x,
-                  y: adjustedY,
-                  radius: starRadius(pos.star.vmag),
-                  vmag: pos.star.vmag,
-                  name: pos.star.name,
-                })
-              }
-            }
-          }
-
-          // Re-render canvas
-          renderStarField(ctx, updatedStars, CANVAS_W, CANVAS_H)
-
-          // Push tiles sequentially (reuse Phase 1 tile pipeline)
-          if (!useSingleContainer) {
-            const tileConfig: TileConfig = {
-              width: 288,
-              height: 144,
-              cols: 2,
-              rows: 2,
-              containerIdStart: 2,
-            }
-            const tileCanvases = splitToTiles(canvas, tileConfig)
-            for (let i = 0; i < tileCanvases.length; i++) {
-              const bytes = await tileToBytes(tileCanvases[i])
-              const row = Math.floor(i / tileConfig.cols)
-              const col = i % tileConfig.cols
-              const containerID = tileConfig.containerIdStart + i
-              await imuBridge.updateImageRawData(
-                new ImageRawDataUpdate({
-                  containerID,
-                  containerName: `tile-${col}-${row}`,
-                  imageData: bytes,
-                }),
-              )
-            }
-          } else {
-            const bytes = await tileToBytes(canvas)
-            await imuBridge.updateImageRawData(
-              new ImageRawDataUpdate({
-                containerID: 2,
-                containerName: 'starfield-full',
-                imageData: bytes,
-              }),
-            )
-          }
-        } catch (err) {
-          console.error(
-            'IMU render/push error:',
-            err instanceof Error ? err.message : err,
-          )
-        } finally {
-          renderInFlight = false
-        }
-      })()
+      // 4. Update current pitch and trigger shared render
+      currentPitch = dbResult.passed
+      triggerRender()
     })
+
+    // Keep imuBridge reference alive for cleanup
+    void imuBridge
   }
 
-  // ── Step 9: Event handling ─────────────────────────────────────────────
+  // ── Step 9: Compass heading via DeviceOrientationEvent ────────────────
+  let compassLoggedSource = false
+
+  const compassHandler = (event: Event): void => {
+    const heading = extractCompassHeading(event as unknown as CompassEvent)
+    if (heading === null) return
+
+    // Log compass source on first valid reading
+    if (!compassLoggedSource) {
+      const hasWebkit = 'webkitCompassHeading' in event
+      console.log(
+        `Compass heading source: ${hasWebkit ? 'iOS webkitCompassHeading' : 'Android alpha (absolute)'}`,
+      )
+      compassLoggedSource = true
+    }
+
+    // Smooth with complementary filter (alpha 0.2)
+    headingFilterState = complementaryFilter(heading, headingFilterState, 0.2)
+
+    // Apply deadband (1.0 degree threshold for compass -- T-03-02)
+    const dbResult = applyDeadband(
+      headingFilterState.filteredPitch,
+      headingDeadband,
+      1.0,
+    )
+    headingDeadband = dbResult.filter
+    if (dbResult.passed === null) return // within deadband, no re-render
+
+    // Update current heading and trigger shared render
+    currentHeading = dbResult.passed
+    triggerRender()
+  }
+
+  // Try absolute orientation first (Android provides true north heading)
+  // then fall back to relative orientation (iOS provides webkitCompassHeading
+  // in the regular 'deviceorientation' event)
+  let absoluteAvailable = false
+
+  window.addEventListener('deviceorientationabsolute', (event: Event) => {
+    absoluteAvailable = true
+    compassHandler(event)
+  })
+
+  window.addEventListener('deviceorientation', (event: Event) => {
+    // Skip if absolute orientation is available (avoid double-processing)
+    if (absoluteAvailable) return
+    compassHandler(event)
+  })
+
+  // ── Step 10: Event handling ────────────────────────────────────────────
   if (bridge) {
     const eventBridge = bridge
     bridge.onEvenHubEvent((event) => {
@@ -473,7 +613,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    'Stargazer Phase 2 pipeline complete. IMU streaming active, star field responds to head pitch.',
+    'Phase 3 pipeline complete. IMU + compass streaming active.',
   )
 }
 

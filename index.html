@@ -27,10 +27,33 @@
       #starfield {
         display: none;
       }
+      #start-btn {
+        display: inline-block;
+        min-width: 200px;
+        min-height: 48px;
+        padding: 16px 32px;
+        font-size: 18px;
+        font-weight: 600;
+        color: #fff;
+        background: #2a6b2a;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #start-btn:active {
+        background: #1e4d1e;
+      }
+      .hidden {
+        display: none;
+      }
     </style>
   </head>
   <body>
-    <div id="app">Stargazer is running. Check the glasses display.</div>
+    <div id="app">
+      <button id="start-btn">Start Stargazer</button>
+      <span id="status-text" class="hidden">Stargazer is running. Check the glasses display.</span>
+    </div>
     <canvas id="starfield" width="576" height="288"></canvas>
     <script type="module" src="/src/main.ts"></script>
   </body>
