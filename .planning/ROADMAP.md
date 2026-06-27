@@ -113,7 +113,10 @@ Plans:
   2. Sun and Moon are displayed at correct computed positions
   3. Each solar system object has a visible label (name text rendered on the canvas)
   4. Solar system objects are visually distinct from background stars (different dot size or symbol)
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+**Wave 1**
+- [ ] 06-01-PLAN.md -- Solar system position computation (TDD) and rendering with labels
 
 ### Phase 7: Constellations and Star Labels
 **Goal**: User sees constellation line patterns connecting stars, constellation names at pattern centers, and named bright stars labeled
@@ -179,7 +182,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 3. Compass, GPS, and Sensor Fusion | 1/1 | Complete | 2026-06-27 |
 | 4. Live Star Field Tracking | 1/1 | Complete | 2026-06-27 |
 | 5. Compass Calibration Wizard | 1/1 | Complete | 2026-06-27 |
-| 6. Planets, Sun, and Moon | 0/0 | Not started | - |
+| 6. Planets, Sun, and Moon | 0/1 | Not started | - |
 | 7. Constellations and Star Labels | 0/0 | Not started | - |
 | 8. Interaction Modes | 0/0 | Not started | - |
 | 9. Moon Phase and Auto-Highlight | 0/0 | Not started | - |
