@@ -11,8 +11,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **SKY-01**: User sees a real-time star field on the G2 display matching their current look direction
 - [ ] **SKY-02**: Stars are displayed as dots sized proportionally to their visual magnitude (brighter = larger)
-- [ ] **SKY-03**: Planets (Mercury, Venus, Mars, Jupiter, Saturn) are displayed and labeled on the star field
-- [ ] **SKY-04**: Sun and Moon are displayed and labeled with correct positions
+- [x] **SKY-03**: Planets (Mercury, Venus, Mars, Jupiter, Saturn) are displayed and labeled on the star field
+- [x] **SKY-04**: Sun and Moon are displayed and labeled with correct positions
 - [ ] **SKY-05**: Bright stars (~20-30 named stars: Sirius, Polaris, Vega, Betelgeuse, etc.) are labeled
 - [ ] **SKY-06**: Constellation line patterns are drawn between star pairs for all visible constellations
 - [ ] **SKY-07**: Constellation names are labeled at pattern centroid positions
@@ -73,8 +73,8 @@ Deferred to future release. Tracked but not in current roadmap.
 |-------------|-------|--------|
 | SKY-01 | Phase 4: Live Star Field Tracking | Complete |
 | SKY-02 | Phase 1: Canvas Pipeline and Hardware Validation | Pending |
-| SKY-03 | Phase 6: Planets, Sun, and Moon | Pending |
-| SKY-04 | Phase 6: Planets, Sun, and Moon | Pending |
+| SKY-03 | Phase 6: Planets, Sun, and Moon | Complete |
+| SKY-04 | Phase 6: Planets, Sun, and Moon | Complete |
 | SKY-05 | Phase 7: Constellations and Star Labels | Pending |
 | SKY-06 | Phase 7: Constellations and Star Labels | Pending |
 | SKY-07 | Phase 7: Constellations and Star Labels | Pending |

@@ -116,7 +116,7 @@ Plans:
 **Plans:** 1 plan
 Plans:
 **Wave 1**
-- [ ] 06-01-PLAN.md -- Solar system position computation (TDD) and rendering with labels
+- [x] 06-01-PLAN.md -- Solar system position computation (TDD) and rendering with labels
 
 ### Phase 7: Constellations and Star Labels
 **Goal**: User sees constellation line patterns connecting stars, constellation names at pattern centers, and named bright stars labeled
