@@ -1,15 +1,15 @@
 /**
  * Stargazer -- Even Hub app entry point.
  *
- * Orchestrates the full star field rendering pipeline:
+ * Orchestrates the star field rendering pipeline with continuous IMU updates:
  * 1. Bridge initialization
  * 2. Experimental single-container attempt (576x288), fallback to 2x2 tiles
  * 3. GPS location (with San Francisco fallback)
- * 4. Magnetometer probe
+ * 4. IMU streaming and continuous viewport updates
  * 5. Star position computation
- * 6. Canvas rendering
+ * 6. Canvas rendering (initial static frame)
  * 7. Display push (single or tiled)
- * 8. Event handling (double-tap exit)
+ * 8. Event handling (double-tap exit, IMU cleanup)
  */
 
 import {
@@ -30,6 +30,8 @@ import { loadCatalog, computeStarPositions, projectAllSky } from './stars'
 import { renderStarField, splitToTiles, tileToBytes } from './renderer'
 import { starRadius } from './types'
 import type { RenderedStar, TileConfig } from './types'
+import { computePitch, complementaryFilter, createDeadband } from './sensors'
+import type { PitchState, DeadbandFilter } from './sensors'
 
 async function main(): Promise<void> {
   // ── Step 1: Bridge initialization ──────────────────────────────────────
@@ -191,85 +193,13 @@ async function main(): Promise<void> {
 
   const observer = new Observer(latitude, longitude, elevation)
 
-  // ── Step 4: Magnetometer probe ─────────────────────────────────────────
-  if (bridge) {
-    try {
-      await bridge.imuControl(true, ImuReportPace.P500)
-      console.log('IMU control enabled at 500ms interval. Listening for first report...')
-
-      // Listen for the first IMU report to inspect data structure
-      let imuProbeComplete = false
-      const unsubscribeImu = bridge.onEvenHubEvent((event) => {
-        if (imuProbeComplete) return
-        const sys = event.sysEvent
-        if (sys?.eventType !== OsEventTypeList.IMU_DATA_REPORT) return
-        if (!sys.imuData) return
-
-        imuProbeComplete = true
-        console.log('IMU data structure:', JSON.stringify(sys.imuData))
-
-        // Check for magnetometer fields beyond x, y, z
-        const imuKeys = Object.keys(sys.imuData)
-        const hasMagnetometer = imuKeys.some(
-          (k) =>
-            k.startsWith('m') &&
-            k !== 'x' &&
-            k !== 'y' &&
-            k !== 'z' &&
-            Number.isFinite((sys.imuData as unknown as Record<string, unknown>)[k] as number),
-        )
-
-        if (hasMagnetometer) {
-          console.log(
-            'MAGNETOMETER: available -- IMU provides fields beyond accelerometer',
-          )
-        } else {
-          console.log(
-            `MAGNETOMETER: not available -- IMU provides accelerometer only (${imuKeys.join(', ')})`,
-          )
-        }
-
-        // Validate accelerometer data (T-01-02 threat mitigation)
-        if (
-          Number.isFinite(sys.imuData.x) &&
-          Number.isFinite(sys.imuData.y) &&
-          Number.isFinite(sys.imuData.z)
-        ) {
-          console.log(
-            `IMU accelerometer valid: x=${sys.imuData.x}, y=${sys.imuData.y}, z=${sys.imuData.z}`,
-          )
-        } else {
-          console.warn('IMU accelerometer data contains non-finite values. Skipping.')
-        }
-
-        // Stop IMU after probe (Phase 1 only needs single check)
-        void bridge!.imuControl(false)
-        unsubscribeImu()
-      })
-
-      // Set a timeout for the probe in case no IMU data arrives
-      setTimeout(() => {
-        if (!imuProbeComplete) {
-          console.log(
-            'MAGNETOMETER: probe timed out (no IMU data received within 3s). ' +
-            'Cannot determine magnetometer availability.',
-          )
-          void bridge!.imuControl(false)
-          unsubscribeImu()
-        }
-      }, 3000)
-    } catch (err) {
-      console.log(
-        'IMU control failed. MAGNETOMETER: probe unavailable. ' +
-        `Error: ${err instanceof Error ? err.message : err}`,
-      )
-    }
-  } else {
-    console.log(
-      'MAGNETOMETER: probe skipped (no bridge). ' +
-      'IMU provides accelerometer only (x, y, z) per SDK type definitions.',
-    )
-  }
+  // ── Step 4: IMU streaming state ─────────────────────────────────────────
+  // Mutable state for the IMU-driven pitch pipeline.
+  // Initialized here so it is available to both the initial render and the
+  // continuous IMU event handler set up after the first frame push.
+  let pitchState: PitchState | null = null
+  let deadbandFilter: DeadbandFilter = { lastEmittedPitch: null }
+  let renderInFlight = false
 
   // ── Step 5: Compute star positions ─────────────────────────────────────
   const catalog = loadCatalog()
@@ -387,35 +317,163 @@ async function main(): Promise<void> {
     )
   }
 
-  // ── Step 8: Event handling ─────────────────────────────────────────────
+  // ── Step 8: IMU streaming and continuous viewport updates ──────────────
+  if (bridge) {
+    const imuBridge = bridge
+
+    try {
+      await bridge.imuControl(true, ImuReportPace.P100)
+      console.log('IMU streaming started at 100ms interval')
+    } catch (err) {
+      console.warn(
+        'IMU control failed to start:',
+        err instanceof Error ? err.message : err,
+      )
+    }
+
+    bridge.onEvenHubEvent((event) => {
+      // Guard: only handle IMU data reports
+      if (event.sysEvent?.eventType !== OsEventTypeList.IMU_DATA_REPORT) return
+      if (!event.sysEvent.imuData) return
+
+      const { x, y, z } = event.sysEvent.imuData
+
+      // 1. Extract pitch (T-02-01: returns null for NaN/Infinity)
+      const rawPitch = computePitch(x, y, z)
+      if (rawPitch === null) {
+        console.warn('IMU data invalid (non-finite values). Skipping.')
+        return
+      }
+
+      // 2. Smooth with complementary filter (alpha 0.2)
+      pitchState = complementaryFilter(rawPitch, pitchState, 0.2)
+
+      // 3. Apply deadband (0.5 degree threshold)
+      const dbResult = createDeadband(pitchState.filteredPitch, deadbandFilter)
+      deadbandFilter = dbResult.filter
+      if (dbResult.passed === null) return // within deadband, no re-render
+
+      // 4. Guard against overlapping render cycles (T-02-02)
+      if (renderInFlight) {
+        console.debug('Skipping render -- previous push still in flight')
+        return
+      }
+
+      renderInFlight = true
+      const pitch = dbResult.passed
+
+      // 5. Re-project stars at the new pitch offset and push tiles
+      // Star positions (alt/az) are cached from the initial computation.
+      // Only the viewport projection changes with pitch.
+      void (async () => {
+        try {
+          // Convert pitch to viewport offset
+          // pitch=0 -> horizon centered, pitch=45 -> mid-sky centered
+          const pitchOffsetPx = (pitch / 90) * CANVAS_H
+
+          const updatedStars: RenderedStar[] = []
+          for (const pos of visibleStars) {
+            const projected = projectAllSky(
+              pos.azimuth,
+              pos.altitude,
+              CANVAS_W,
+              CANVAS_H,
+            )
+            if (projected) {
+              // Shift y coordinate based on pitch offset
+              const adjustedY =
+                projected.y + CANVAS_H / 2 - pitchOffsetPx
+              if (adjustedY >= 0 && adjustedY <= CANVAS_H) {
+                updatedStars.push({
+                  x: projected.x,
+                  y: adjustedY,
+                  radius: starRadius(pos.star.vmag),
+                  vmag: pos.star.vmag,
+                  name: pos.star.name,
+                })
+              }
+            }
+          }
+
+          // Re-render canvas
+          renderStarField(ctx, updatedStars, CANVAS_W, CANVAS_H)
+
+          // Push tiles sequentially (reuse Phase 1 tile pipeline)
+          if (!useSingleContainer) {
+            const tileConfig: TileConfig = {
+              width: 288,
+              height: 144,
+              cols: 2,
+              rows: 2,
+              containerIdStart: 2,
+            }
+            const tileCanvases = splitToTiles(canvas, tileConfig)
+            for (let i = 0; i < tileCanvases.length; i++) {
+              const bytes = await tileToBytes(tileCanvases[i])
+              const row = Math.floor(i / tileConfig.cols)
+              const col = i % tileConfig.cols
+              const containerID = tileConfig.containerIdStart + i
+              await imuBridge.updateImageRawData(
+                new ImageRawDataUpdate({
+                  containerID,
+                  containerName: `tile-${col}-${row}`,
+                  imageData: bytes,
+                }),
+              )
+            }
+          } else {
+            const bytes = await tileToBytes(canvas)
+            await imuBridge.updateImageRawData(
+              new ImageRawDataUpdate({
+                containerID: 2,
+                containerName: 'starfield-full',
+                imageData: bytes,
+              }),
+            )
+          }
+        } catch (err) {
+          console.error(
+            'IMU render/push error:',
+            err instanceof Error ? err.message : err,
+          )
+        } finally {
+          renderInFlight = false
+        }
+      })()
+    })
+  }
+
+  // ── Step 9: Event handling ─────────────────────────────────────────────
   if (bridge) {
     const eventBridge = bridge
     bridge.onEvenHubEvent((event) => {
       const sysType = event.sysEvent?.eventType ?? null
       const textType = event.textEvent?.eventType ?? null
 
-      // Double-tap exit -- must fire from ANY event envelope
+      // Double-tap exit -- stop IMU and shut down
       if (
         sysType === OsEventTypeList.DOUBLE_CLICK_EVENT ||
         textType === OsEventTypeList.DOUBLE_CLICK_EVENT
       ) {
-        console.log('Double-tap detected. Shutting down.')
+        console.log('Double-tap detected. Stopping IMU and shutting down.')
+        void eventBridge.imuControl(false)
         eventBridge.shutDownPageContainer(1)
         return
       }
 
-      // System exit and abnormal exit cleanup
+      // System exit and abnormal exit cleanup -- stop IMU
       if (
         sysType === OsEventTypeList.SYSTEM_EXIT_EVENT ||
         sysType === OsEventTypeList.ABNORMAL_EXIT_EVENT
       ) {
-        console.log(`System event: ${sysType}. Cleaning up.`)
+        console.log(`System event: ${sysType}. Stopping IMU and cleaning up.`)
+        void eventBridge.imuControl(false)
       }
     })
   }
 
   console.log(
-    'Stargazer Phase 1 pipeline complete. Star field pushed to G2 display.',
+    'Stargazer Phase 2 pipeline complete. IMU streaming active, star field responds to head pitch.',
   )
 }
 
