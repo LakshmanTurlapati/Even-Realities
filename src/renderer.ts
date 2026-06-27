@@ -99,6 +99,26 @@ export function renderStarLabels(
   }
 }
 
+/** Render compact interaction state text without clearing the canvas. */
+export function renderHud(ctx: CanvasRenderingContext2D, label: string): void {
+  ctx.font = '8px monospace'
+  ctx.fillStyle = '#00ff00'
+  ctx.fillText(label, 4, 10)
+}
+
+/** Render projected cardinal direction markers without clearing the canvas. */
+export function renderCardinalMarkers(
+  ctx: CanvasRenderingContext2D,
+  markers: { label: string; x: number; y: number }[],
+): void {
+  ctx.font = '9px monospace'
+  ctx.fillStyle = '#00ff00'
+
+  for (const marker of markers) {
+    ctx.fillText(marker.label, marker.x, marker.y)
+  }
+}
+
 /**
  * Render solar system objects (planets, Sun, Moon) on top of the existing star field.
  *
