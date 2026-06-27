@@ -69,7 +69,10 @@ Plans:
   2. GPS coordinates are acquired via bridge.location() (or hardcoded fallback in dev)
   3. Sensor fusion combines G2 pitch and phone compass into a single look direction (altitude + azimuth)
   4. The rendered star field matches the real sky when the user faces a known direction (e.g., Polaris appears when facing north and looking up)
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md -- Compass heading extraction (TDD), iOS permission flow, dual-axis viewport projection with sensor fusion
 
 ### Phase 4: Live Star Field Tracking
 **Goal**: User experiences smooth, real-time star field updates as they scan across the sky -- the core stargazing experience works
@@ -167,7 +170,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 |-------|----------------|--------|-----------|
 | 1. Canvas Pipeline and Hardware Validation | 2/2 | Complete | 2026-06-26 |
 | 2. IMU Head Pitch | 1/1 | Complete | 2026-06-27 |
-| 3. Compass, GPS, and Sensor Fusion | 0/0 | Not started | - |
+| 3. Compass, GPS, and Sensor Fusion | 0/1 | Not started | - |
 | 4. Live Star Field Tracking | 0/0 | Not started | - |
 | 5. Compass Calibration Wizard | 0/0 | Not started | - |
 | 6. Planets, Sun, and Moon | 0/0 | Not started | - |
