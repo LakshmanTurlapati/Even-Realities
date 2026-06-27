@@ -128,7 +128,12 @@ Plans:
   2. Constellation names appear near the centroid of their line patterns
   3. 20-30 bright named stars (Sirius, Polaris, Vega, Betelgeuse, etc.) display their names as labels
   4. Labels are canvas-rendered (not TextContainers) to avoid flicker and container count limits
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+**Wave 1**
+- [x] 07-01-PLAN.md -- Constellation data loading, visible line segment computation, centroid computation, and named star extraction
+**Wave 2**
+- [ ] 07-02-PLAN.md -- Canvas render functions and main loop wiring for constellation lines, constellation names, and star labels
 **UI hint**: yes
 
 ### Phase 8: Interaction Modes
@@ -183,7 +188,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 4. Live Star Field Tracking | 1/1 | Complete | 2026-06-27 |
 | 5. Compass Calibration Wizard | 1/1 | Complete | 2026-06-27 |
 | 6. Planets, Sun, and Moon | 1/1 | Complete | 2026-06-27 |
-| 7. Constellations and Star Labels | 0/0 | Not started | - |
+| 7. Constellations and Star Labels | 1/2 | In Progress | - |
 | 8. Interaction Modes | 0/0 | Not started | - |
 | 9. Moon Phase and Auto-Highlight | 0/0 | Not started | - |
 | 10. Object Finder and Tonight's Highlights | 0/0 | Not started | - |
