@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Live Star Field Tracking** - Deliver real-time star field rendering that updates smoothly as the user moves their head, with deadband filtering to prevent jitter
 - [x] **Phase 5: Compass Calibration Wizard** - Guide the user through phone-to-glasses compass alignment so azimuth accuracy is reliable
 - [x] **Phase 6: Planets, Sun, and Moon** - Compute and render solar system objects (5 planets, Sun, Moon) with correct positions and labels
-- [ ] **Phase 7: Constellations and Star Labels** - Draw constellation line patterns, label constellation names, and label bright named stars
+- [x] **Phase 7: Constellations and Star Labels** - Draw constellation line patterns, label constellation names, and label bright named stars
 - [ ] **Phase 8: Interaction Modes** - Add temple tap layer toggling, scroll-based magnitude adjustment, and cardinal direction markers
 - [ ] **Phase 9: Moon Phase and Auto-Highlight** - Show moon phase information and auto-highlight the nearest bright object to the user's gaze center
 - [ ] **Phase 10: Object Finder and Tonight's Highlights** - Object finder with guide arrow, rise/set times for celestial objects, and a launch-time highlights summary
@@ -188,7 +188,7 @@ Note: Phases 5, 6, and 7 all depend on Phase 4 and could execute in parallel.
 | 4. Live Star Field Tracking | 1/1 | Complete | 2026-06-27 |
 | 5. Compass Calibration Wizard | 1/1 | Complete | 2026-06-27 |
 | 6. Planets, Sun, and Moon | 1/1 | Complete | 2026-06-27 |
-| 7. Constellations and Star Labels | 1/2 | In Progress | - |
+| 7. Constellations and Star Labels | 2/2 | Complete | 2026-06-27 |
 | 8. Interaction Modes | 0/0 | Not started | - |
 | 9. Moon Phase and Auto-Highlight | 0/0 | Not started | - |
 | 10. Object Finder and Tonight's Highlights | 0/0 | Not started | - |
