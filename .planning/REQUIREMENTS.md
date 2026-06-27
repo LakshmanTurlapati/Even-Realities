@@ -28,9 +28,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Interaction
 
-- [ ] **INTR-01**: Temple tap cycles through display layer modes (all / stars only / constellations / planets only)
-- [ ] **INTR-02**: Scroll adjusts star magnitude limit (show more/fewer stars for sky conditions)
-- [ ] **INTR-03**: Compass/cardinal direction markers (N/S/E/W) displayed at screen edges for orientation
+- [x] **INTR-01**: Temple tap cycles through display layer modes (all / stars only / constellations / planets only)
+- [x] **INTR-02**: Scroll adjusts star magnitude limit (show more/fewer stars for sky conditions)
+- [x] **INTR-03**: Compass/cardinal direction markers (N/S/E/W) displayed at screen edges for orientation
 
 ### Information
 
@@ -84,9 +84,9 @@ Deferred to future release. Tracked but not in current roadmap.
 | SENS-04 | Phase 3: Compass, GPS, and Sensor Fusion | Complete |
 | SENS-05 | Phase 4: Live Star Field Tracking | Complete |
 | SENS-06 | Phase 5: Compass Calibration Wizard | Complete |
-| INTR-01 | Phase 8: Interaction Modes | Pending |
-| INTR-02 | Phase 8: Interaction Modes | Pending |
-| INTR-03 | Phase 8: Interaction Modes | Pending |
+| INTR-01 | Phase 8: Interaction Modes | Complete |
+| INTR-02 | Phase 8: Interaction Modes | Complete |
+| INTR-03 | Phase 8: Interaction Modes | Complete |
 | INFO-01 | Phase 9: Moon Phase and Auto-Highlight | Pending |
 | INFO-02 | Phase 10: Object Finder and Tonight's Highlights | Pending |
 | INFO-03 | Phase 10: Object Finder and Tonight's Highlights | Pending |

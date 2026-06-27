@@ -149,9 +149,9 @@ Plans:
 **Plans:** 2 plans
 Plans:
 **Wave 1**
-- [ ] 08-01-PLAN.md -- Interaction state helpers for mode cycling, magnitude filtering, HUD labels, and cardinal marker projection
+- [x] 08-01-PLAN.md -- Interaction state helpers for mode cycling, magnitude filtering, HUD labels, and cardinal marker projection
 **Wave 2**
-- [ ] 08-02-PLAN.md -- Canvas HUD/cardinal renderers and Even Hub tap/scroll wiring in the live render loop
+- [x] 08-02-PLAN.md -- Canvas HUD/cardinal renderers and Even Hub tap/scroll wiring in the live render loop
 **UI hint**: yes
 
 ### Phase 9: Moon Phase and Auto-Highlight
