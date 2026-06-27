@@ -133,7 +133,7 @@ Plans:
 **Wave 1**
 - [x] 07-01-PLAN.md -- Constellation data loading, visible line segment computation, centroid computation, and named star extraction
 **Wave 2**
-- [ ] 07-02-PLAN.md -- Canvas render functions and main loop wiring for constellation lines, constellation names, and star labels
+- [x] 07-02-PLAN.md -- Canvas render functions and main loop wiring for constellation lines, constellation names, and star labels
 **UI hint**: yes
 
 ### Phase 8: Interaction Modes
