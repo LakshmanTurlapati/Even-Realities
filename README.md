@@ -1,54 +1,87 @@
-# Damascus
+# Stargazer
 
-An Even Realities G2 smart glasses application.
+Stargazer is an Even Realities G2 app that turns the glasses display into a live sky guide. It renders stars, constellations, planets, the Sun, and the Moon on the 576 x 288 glasses canvas and adds a finder for tonight targets.
 
-## Platform
+## What It Does
 
-Built for the [Even Hub](https://hub.evenrealities.com/) plugin platform. Apps run in a phone WebView and render on the G2 glasses (576×288 monochrome display) via BLE using the EvenAppBridge SDK.
+1. Shows a live star field that follows heading and head pitch.
+2. Calibrates compass heading from the phone and glasses sensors.
+3. Draws planets, the Sun, the Moon, constellation lines, and a selected target guide.
+4. Lists tonight highlights and rise or set context in the phone view.
 
-## Getting Started
+## Even Hub Fit
 
-### Prerequisites
+The app follows the current Even Hub docs for a phone WebView app that sends a fixed glasses canvas through the SDK. The display design keeps to the G2 limits of 576 x 288 pixels, 4 bit greyscale, simple silhouettes, and limited image containers.
 
-- Node.js 18+
-- Even Hub CLI: `npm i -g @nicemove/evenhub-cli`
-- Even Hub Simulator: `npm i -g @nicemove/evenhub-simulator`
+Official docs: [Even Hub docs](https://hub.evenrealities.com/docs)
 
-### Development
+## Icon
+
+The app icon uses a 24 x 24 native pixel grid with a simple glasses silhouette, star marker, and finder cue. It is greyscale only so it can map cleanly to the G2 green display style and the Even Hub store review rules.
+
+Source icon: `public/stargazer_pixel_icon.svg`
+
+Native PNG icon: `public/stargazer_pixel_icon_24.png`
+
+Store foreground: `public/stargazer_pixel_foreground_24.png`
+
+Store background: `public/stargazer_pixel_background_24.png`
+
+Regenerate the icon with:
+
+```bash
+npm run icon
+```
+
+## Setup
+
+Use Node.js 18 or newer.
 
 ```bash
 npm install
+```
+
+## Development
+
+Start the local app:
+
+```bash
 npm run dev
 ```
 
-### Testing
-
-**Simulator** — fastest iteration loop:
+Run the simulator after the local app is running:
 
 ```bash
-evenhub-simulator http://localhost:5173
+npm run simulate
 ```
 
-**QR Sideload** — test on real glasses over LAN:
+## Verification
+
+Run the test suite:
 
 ```bash
-evenhub qr --url "http://<your-lan-ip>:5173"
+npm test
 ```
 
-### Packaging & Publishing
+Build the app:
 
 ```bash
-evenhub pack app.json dist -o damascus.ehpk
+npm run build
 ```
 
-Upload the `.ehpk` to the Even Hub developer console to submit for review.
+## Packaging
 
-## Display Constraints
+Create an Even Hub package:
 
-- **Resolution**: 576 × 288 pixels
-- **Color**: Monochrome green, 4-bit greyscale
-- **Containers**: Max 4 image + 8 other containers per page
-- **Input**: Touchpad/ring — click, double-click, scroll up/down
+```bash
+npm run pack
+```
+
+Upload the generated package through the Even Hub developer portal.
+
+## Manifest Notes
+
+`app.json` declares the Stargazer package, the 202601 edition, English language support, and the location permission used for sky placement.
 
 ## License
 

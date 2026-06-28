@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
+    "icon": "node scripts/generate_pixel_icon.mjs",
     "pack": "evenhub pack app.json dist -o stargazer.ehpk",
     "simulate": "evenhub-simulator http://localhost:5173"
   },
